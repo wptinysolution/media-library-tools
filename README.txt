@@ -3,7 +3,7 @@ Contributors: tinysolution, mehediihasan
 Tags: rename, duplicate, compress images, csv export import, alt text
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 2.4.0
+Stable tag: 2.5.0
 Requires PHP: 7.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
@@ -542,24 +542,31 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 ---
 
 == Changelog ==
-= 2.5.0 (Oct XX, 2026)=
-* Improvement: Removing all EXIF from an image is now lossless. Only the metadata (EXIF and GPS, XMP, IPTC, comments) is removed; the image itself is not re-encoded, so quality, dimensions, the colour profile and the orientation are kept.
-* Improvement: Removing all EXIF now also cleans the full-size original WordPress keeps for large uploads, the generated image sizes and WordPress's pre-edit backups, and clears the camera, credit, copyright and other private fields WordPress stored for the image.
-* Improvement: Each file is replaced only after the cleaned copy is verified; a failure leaves the original untouched.
-* Note: Media Library Tools Pro 1.7.0 needs Media Library Tools 2.5.0 or later for its EXIF removal features.
-* Feature: MCP integration — AI assistants such as Claude Code can search your media library, read media details, and update the title, alt text, caption and description. Requires WordPress 6.9+ and the official MCP Adapter plugin.
-* Feature: Dedicated MCP endpoint at /wp-json/media-library-tools/mcp that exposes only the Media Library Tools tools and is limited to administrators. Recommended over the MCP Adapter's default endpoint, which also exposes public abilities from other plugins.
-* Security: AI API keys (OpenAI, Gemini, Claude) are now encrypted before they are saved, using your site's WordPress security keys. No setup is needed.
-* Security: Saved API keys are never sent back to the browser. The settings page shows a hidden placeholder with Replace and Remove options.
-* Fix: Updated the bundled SVG sanitizer (enshrined/svg-sanitize 1.0.0) to fix three security issues in SVG uploads (CVE-2026-107379, CVE-2026-107380, CVE-2026-107381). SVG files that rely on custom DTD entities are now rejected.
-* Fix: Malformed or empty SVG uploads are now rejected instead of causing an error or saving an empty file.
-* Improvement: Keys saved by earlier versions are encrypted automatically the next time someone opens the WordPress admin area; you do not need to re-enter them.
-* Improvement: If a saved key can no longer be read (for example after your security keys change or the site moves to a new host), AI generation pauses and a notice explains how to fix it. No request is sent with an unreadable key.
-* Improvement: New Claude models: Haiku 5.5, Sonnet 5.5 and Opus 5.5. Thinking is turned off (or kept low on Opus 5.5) so short metadata replies stay fast and inexpensive.
-* Improvement: New Gemini models: 3.5 Flash-Lite, 3.6 Flash and 3.8 Flash. Google now limits the Gemini 2.5 models to accounts that used them before.
-* Change: The default Claude model is now Claude Haiku 5.5 and the default Gemini model is now Gemini 3.5 Flash-Lite. Sites that chose a model keep it; sites that never chose one move to the new default. Both cost the same or less per token than the previous defaults.
-* Change: Claude Sonnet 4.5 retires on November 30, 2026; sites using it switch to Claude Sonnet 5.5 on that date. Saved Gemini 3.5 Flash and 3.7 Flash settings now use Gemini 3.6 Flash and 3.8 Flash, matching Google's routing.
-* Note: Versions before 2.5.0 cannot read encrypted keys. If you downgrade, re-enter your API keys in Settings > AI Settings.
+= 2.5.0 (Dec XX, 2026)=
+* Feature: MCP integration. AI assistants such as Claude can search, review and update your media library through the official MCP Adapter plugin. Requires WordPress 6.9+.
+* Feature: MCP tools for media details and metadata, image previews, EXIF fields, Media Groups, Used Where, duplicates, an EXIF privacy scan, media health, and read-only image sizes and settings.
+* Feature: MCP tools to trash and restore media, rename files, compress images, create WebP copies, regenerate thumbnails and export selected media to CSV. File changes and trashing start with a preview and need your confirmation. Media is never deleted permanently through MCP.
+* Feature: MCP Connection page with setup instructions for MCP clients and a switch to turn off MCP access. Connect through the MCP Adapter's default server or the administrator-only endpoint at /wp-json/media-library-tools/mcp.
+* Feature: Move to Trash button for duplicate images.
+* Feature: Unknown tab in Used Where that explains why an image's usage could not be confirmed.
+* Feature: EXIF on Upload settings to process EXIF, fill metadata and set the media date from EXIF. Off by default.
+* Improvement: Removing all EXIF is now lossless. Only metadata is removed; the image is not re-encoded. The full-size original, generated sizes and pre-edit backups are cleaned too, and each file is replaced only after the cleaned copy is verified.
+* Improvement: Renaming a file now also renames the full-size original of large uploads and updates its image sizes and WebP copies.
+* Improvement: Used Where scans cover WooCommerce products and variations even when WooCommerce is inactive, and work on databases without InnoDB tables.
+* Improvement: Bulk trash and restore use the WordPress trash and skip media you cannot delete.
+* Improvement: AI providers are shown as cards with the active key and model, and AI generation uses the current alt text as context.
+* Improvement: New Claude models (Haiku 5.5, Sonnet 5.5, Opus 5.5) and Gemini models (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash).
+* Change: Claude Haiku 5.5 and Gemini 3.5 Flash-Lite are the new default models; a model you chose is kept. Claude Sonnet 4.5 retires on November 30, 2026 and is replaced by Claude Sonnet 5.5. Saved Gemini 3.5 Flash and 3.7 Flash settings now use Gemini 3.6 Flash and 3.8 Flash.
+* Security: AI API keys are encrypted when saved and never sent back to the browser. Existing keys are encrypted automatically. If a key can no longer be read, AI generation pauses and a notice explains how to fix it.
+* Security: Updated the bundled SVG sanitizer to fix CVE-2026-107379, CVE-2026-107380 and CVE-2026-107381. Malformed, empty and custom-entity SVG uploads are rejected.
+* Security: AI generation works only on media items the user can edit.
+* Security: Admin CSV exports are protected against spreadsheet formula injection.
+* Security: The Used Where debug log is off by default, and the old public log file is removed.
+* Fix: Used Where scans no longer reset the attached post of your media.
+* Fix: EXIF is read from JPEG files stored with another MIME type, such as converted HEIC uploads.
+* Fix: Thousands separators in EXIF shutter speed values.
+* Fix: Backslashes are kept in new Media Group names.
+* Note: If you downgrade below 2.5.0, re-enter your AI API keys.
 
 = 2.4.0 (Sep 15, 2026)=
 * Feature: Bulk AI Generate — select media and generate Title, Alt Text, Caption and Description for all of them. Pro only.
