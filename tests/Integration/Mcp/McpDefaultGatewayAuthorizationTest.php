@@ -243,7 +243,9 @@ class McpDefaultGatewayAuthorizationTest extends WP_UnitTestCase {
 	 */
 	public function test_update_tool_not_exposed_on_gateway() {
 		$this->gw_connect_as( 'administrator' );
-		$before = $this->gw_snapshot( $this->id );
+		$before     = $this->gw_snapshot( $this->id );
+		$discovered = $this->gw_discovered();
+		$this->assertNotContains( 'tsmlt/update-media-metadata', $discovered );
 
 		$result = $this->gw_call(
 			'mcp-adapter-execute-ability',
@@ -256,8 +258,7 @@ class McpDefaultGatewayAuthorizationTest extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertTrue( $result['isError'], wp_json_encode( $result ) );
-		$this->assertStringContainsString( 'not exposed via MCP', $result['content'][0]['text'] );
+		$this->gw_assert_refused( $result, 'tsmlt/update-media-metadata', $discovered );
 		$this->assertSame( $before, $this->gw_snapshot( $this->id ) );
 	}
 

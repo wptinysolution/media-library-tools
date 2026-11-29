@@ -392,8 +392,13 @@ class McpAdapterTest extends WP_UnitTestCase {
 			]
 		);
 
+		// Refused without revealing the ability, whatever the adapter's wording
+		// (0.7.0: "not exposed via MCP"; 0.7.2: "not found on this WordPress site").
 		$this->assertTrue( $result['isError'], wp_json_encode( $result ) );
-		$this->assertStringContainsString( 'not exposed via MCP', $result['content'][0]['text'] );
+		$this->assertArrayNotHasKey( 'structuredContent', $result );
+		$this->assertStringContainsString( 'tsmlt/update-media-metadata', $result['content'][0]['text'] );
+		$this->assertStringNotContainsString( wp_get_ability( 'tsmlt/update-media-metadata' )->get_description(), $result['content'][0]['text'] );
+		$this->assertStringNotContainsString( 'input_schema', wp_json_encode( $result ) );
 		clean_post_cache( $id );
 		$this->assertSame( 'Before', get_post( $id )->post_title );
 		$this->assertSame( $alt_before, get_post_meta( $id, '_wp_attachment_image_alt', true ) );

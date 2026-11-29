@@ -175,6 +175,81 @@ trait DefaultGatewayClientTrait {
 	}
 
 	/**
+	 * Ability names the gateway's discovery lists.
+	 *
+	 * @return string[]
+	 */
+	private function gw_discovered(): array {
+		return wp_list_pluck( $this->gw_call( 'mcp-adapter-discover-abilities', [] )['structuredContent']['abilities'], 'name' );
+	}
+
+	/**
+	 * Assert the gateway refused a non-public ability without revealing it.
+	 *
+	 * Checks the contract, not the adapter's wording: MCP Adapter 0.7.0 says
+	 * "is not exposed via MCP", 0.7.2 answers as for an unknown name and may
+	 * suggest similar abilities, which must all be ones the gateway lists.
+	 *
+	 * @param array    $result     Tool result.
+	 * @param string   $ability    Ability name asked for.
+	 * @param string[] $discovered Names the gateway lists.
+	 * @param string   $label      Assertion label.
+	 */
+	private function gw_assert_refused( array $result, string $ability, array $discovered, string $label = '' ) {
+		$json = wp_json_encode( $result );
+		$text = (string) ( $result['content'][0]['text'] ?? '' );
+		$this->assertTrue( $result['isError'], $label . ' ' . $json );
+		$this->assertArrayNotHasKey( 'structuredContent', $result, $label );
+		$this->assertStringNotContainsString( 'input_schema', $json, $label );
+		$this->assertStringNotContainsString( wp_get_ability( $ability )->get_description(), $text, $label . ' No description.' );
+		$this->gw_assert_suggests_only( $text, [ $ability ], $discovered, $label );
+	}
+
+	/**
+	 * Assert every ability name in a message, other than the ones asked for,
+	 * is one the gateway lists.
+	 *
+	 * @param string   $text       Message.
+	 * @param string[] $asked      Names the client asked for.
+	 * @param string[] $discovered Names the gateway lists.
+	 * @param string   $label      Assertion label.
+	 */
+	private function gw_assert_suggests_only( string $text, array $asked, array $discovered, string $label = '' ) {
+		preg_match_all( '#\b[a-z0-9-]+/[a-z0-9-]+\b#', $text, $matches );
+		foreach ( array_diff( array_unique( $matches[0] ), $asked ) as $named ) {
+			$this->assertContains( $named, $discovered, $label . ' Suggested a name the gateway does not list.' );
+		}
+	}
+
+	/**
+	 * Ask ability info for a near-miss of a non-public name: it must be
+	 * refused and must not suggest the non-public ability.
+	 *
+	 * @param string   $ability    Non-public ability name.
+	 * @param string[] $discovered Names the gateway lists.
+	 */
+	private function gw_assert_near_miss_hides( string $ability, array $discovered ) {
+		$near   = substr( $ability, 0, -1 );
+		$result = $this->gw_call( 'mcp-adapter-get-ability-info', [ 'ability_name' => $near ] );
+		$text   = (string) ( $result['content'][0]['text'] ?? '' );
+		$this->assertTrue( $result['isError'], $near );
+		$this->assertStringNotContainsString( $ability, $text, 'The non-public ability is not suggested.' );
+		$this->gw_assert_suggests_only( $text, [ $near ], $discovered, $near );
+		$this->gw_expect_unknown_name_notice();
+	}
+
+	/**
+	 * Older adapters look an unknown name up with wp_get_ability(), which
+	 * core reports as incorrect usage; newer ones check the registry first.
+	 * Expect the notice only when it was raised.
+	 */
+	private function gw_expect_unknown_name_notice() {
+		if ( in_array( 'WP_Abilities_Registry::get_registered', $this->caught_doing_it_wrong, true ) ) {
+			$this->setExpectedIncorrectUsage( 'WP_Abilities_Registry::get_registered' );
+		}
+	}
+
+	/**
 	 * Arguments for the gateway's execute-ability tool.
 	 *
 	 * @param string $ability_name Ability name.

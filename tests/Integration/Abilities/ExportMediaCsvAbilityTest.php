@@ -77,6 +77,16 @@ class ExportMediaCsvAbilityTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Whether WP_Ability::execute() converts input to its schema types
+	 * (WordPress 7.2+), so "6" reaches the callback as 6.
+	 *
+	 * @return bool
+	 */
+	private static function abilities_coerce_input(): bool {
+		return method_exists( 'WP_Ability', 'prepare_input' );
+	}
+
+	/**
 	 * Remove filters.
 	 */
 	public function tear_down() {
@@ -272,11 +282,75 @@ class ExportMediaCsvAbilityTest extends WP_UnitTestCase {
 			$this->assertSame( 'ability_invalid_input', self::call( $input )->get_error_code(), wp_json_encode( $input ) );
 			$this->assertSame( AbilityGuard::ERROR_INVALID_INPUT, ExportMediaCsv::instance()->execute( $input )->get_error_code(), wp_json_encode( $input ) );
 		}
-		foreach ( [ [ 'ids' => [ (string) $id ] ], null ] as $input ) {
+		$not_ids = [
+			null,
+			[ 'ids' => [ '0' ] ],
+			[ 'ids' => [ '-1' ] ],
+			[ 'ids' => [ $id . 'abc' ] ],
+			[ 'ids' => [ true ] ],
+			[ 'ids' => [ $id, (string) $id ] ],
+		];
+		foreach ( $not_ids as $input ) {
 			$this->assertInstanceOf( WP_Error::class, self::call( $input ), wp_json_encode( $input ) );
 			$this->assertSame( AbilityGuard::ERROR_INVALID_INPUT, ExportMediaCsv::instance()->execute( $input )->get_error_code(), wp_json_encode( $input ) );
 		}
+		// Numeric-string IDs and a single column name: the execute callback
+		// refuses them; WP_Ability::execute() refuses them too before
+		// WordPress 7.2, and since 7.2 converts them by the schema first.
+		$coercible = [
+			[ 'ids' => [ (string) $id ] ],
+			[
+				'ids'     => [ $id ],
+				'columns' => 'title',
+			],
+		];
+		foreach ( $coercible as $input ) {
+			$this->assertSame( AbilityGuard::ERROR_INVALID_INPUT, ExportMediaCsv::instance()->execute( $input )->get_error_code(), wp_json_encode( $input ) );
+			if ( ! self::abilities_coerce_input() ) {
+				$this->assertInstanceOf( WP_Error::class, self::call( $input ), wp_json_encode( $input ) );
+			}
+		}
 		$this->assertSame( 1, self::call( [ 'ids' => range( $id, $id + ExportMediaCsv::MAX_IDS - 1 ) ] )['rows'], 'The maximum is accepted.' );
+	}
+
+	/**
+	 * Since WordPress 7.2 numeric-string IDs and a single column name reach
+	 * the export as integers and a list: the CSV is exactly the same as for
+	 * the typed input, and unreadable or missing IDs are still skipped.
+	 */
+	public function test_coerced_input_exports_the_same_csv() {
+		if ( ! self::abilities_coerce_input() ) {
+			$this->markTestSkipped( 'WordPress before 7.2 does not convert ability input.' );
+		}
+		$first         = $this->attachment( [ 'post_title' => '=HYPERLINK("x")' ] );
+		$second        = $this->attachment( [ 'post_title' => 'Second, "quoted"' ] );
+		$hidden        = $this->attachment();
+		$this->no_read = [ $hidden ];
+
+		$typed  = self::call( [ 'ids' => [ $first, $second, $hidden, 999999 ] ] );
+		$string = self::call( [ 'ids' => [ (string) $first, (string) $second, (string) $hidden, '999999' ] ] );
+		$this->assertSame( $typed, $string );
+		$this->assertSame( [ $first, $second ], $string['exported_ids'] );
+		$this->assertSame( [ $hidden, 999999 ], wp_list_pluck( $string['skipped'], 'id' ) );
+		$rows = self::parse( $string['csv'] );
+		$this->assertSame( MediaCsv::COLUMNS, $rows[0] );
+		$this->assertCount( 3, $rows );
+		$this->assertSame( "'=HYPERLINK(\"x\")", $rows[1][3], 'Formula protection is kept.' );
+
+		$this->assertSame(
+			self::call(
+				[
+					'ids'     => [ $first ],
+					'columns' => [ 'title' ],
+				]
+			),
+			self::call(
+				[
+					'ids'     => [ (string) $first ],
+					'columns' => 'title',
+				]
+			)
+		);
 	}
 
 	/**

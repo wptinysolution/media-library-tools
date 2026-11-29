@@ -11,8 +11,11 @@
  *   Each ability's own permission callback is not consulted.
  * - get-ability-info (GetAbilityInfoAbility): any logged-in user with `read`
  *   gets `{ name, label, description, input_schema, output_schema?, meta? }`
- *   for an MCP-public ability. A non-public ability is refused by the
- *   permission check with "is not exposed via MCP (mcp.public!=true)".
+ *   for an MCP-public ability. A non-public ability is refused: 0.7.0 says
+ *   it "is not exposed via MCP (mcp.public!=true)"; 0.7.2 answers as for an
+ *   unknown name ("not found on this WordPress site") and may suggest
+ *   similar abilities the client can call. The tests check the refusal and
+ *   what it reveals, not the wording.
  *
  * Both answer through ToolsHandler: success is `isError: false` with the
  * ability output as `structuredContent`; a refused permission check is
@@ -277,15 +280,15 @@ class McpDefaultGatewayDiscoveryTest extends WP_UnitTestCase {
 	public function test_ability_info_refuses_non_public_ability() {
 		$this->gw_connect_as( 'administrator' );
 
+		$discovered = $this->gw_discovered();
+		$this->assertNotContains( self::HIDDEN_ABILITY, $discovered );
+
 		$result = $this->gw_call( 'mcp-adapter-get-ability-info', [ 'ability_name' => self::HIDDEN_ABILITY ] );
 
-		$this->assertTrue( $result['isError'], wp_json_encode( $result ) );
-		$this->assertSame(
-			sprintf( 'Ability "%s" is not exposed via MCP (mcp.public!=true)', self::HIDDEN_ABILITY ),
-			$result['content'][0]['text']
-		);
-		$this->assertArrayNotHasKey( 'structuredContent', $result );
+		$this->gw_assert_refused( $result, self::HIDDEN_ABILITY, $discovered );
 		$this->assertStringNotContainsString( 'Not exposed via MCP.', wp_json_encode( $result ) );
+		$this->assertStringNotContainsString( 'Hidden probe', wp_json_encode( $result ) );
+		$this->gw_assert_near_miss_hides( self::HIDDEN_ABILITY, $discovered );
 	}
 
 	/**
@@ -296,18 +299,17 @@ class McpDefaultGatewayDiscoveryTest extends WP_UnitTestCase {
 		$this->assertInstanceOf( WP_Ability::class, wp_get_ability( self::FREE_NON_PUBLIC_ABILITY ), 'Precondition: registered.' );
 		$this->gw_connect_as( 'administrator' );
 
+		$discovered = $this->gw_discovered();
+		$this->assertNotContains( self::FREE_NON_PUBLIC_ABILITY, $discovered );
+
 		$info = $this->gw_call( 'mcp-adapter-get-ability-info', [ 'ability_name' => self::FREE_NON_PUBLIC_ABILITY ] );
-		$this->assertTrue( $info['isError'], wp_json_encode( $info ) );
-		$this->assertSame(
-			sprintf( 'Ability "%s" is not exposed via MCP (mcp.public!=true)', self::FREE_NON_PUBLIC_ABILITY ),
-			$info['content'][0]['text']
-		);
-		$this->assertArrayNotHasKey( 'structuredContent', $info );
+		$this->gw_assert_refused( $info, self::FREE_NON_PUBLIC_ABILITY, $discovered, 'ability info' );
 
 		$id       = $this->gw_make_attachment( 'EXIF gateway probe' );
 		$executed = $this->gw_call( 'mcp-adapter-execute-ability', self::gw_execute_args( self::FREE_NON_PUBLIC_ABILITY, [ 'id' => $id ] ) );
-		$this->assertTrue( $executed['isError'], wp_json_encode( $executed ) );
+		$this->gw_assert_refused( $executed, self::FREE_NON_PUBLIC_ABILITY, $discovered, 'execute' );
 		$this->assertStringNotContainsString( '"fields"', wp_json_encode( $executed ) );
+		$this->gw_assert_near_miss_hides( self::FREE_NON_PUBLIC_ABILITY, $discovered );
 	}
 
 	/**
@@ -318,14 +320,18 @@ class McpDefaultGatewayDiscoveryTest extends WP_UnitTestCase {
 	 * @param string $name Unregistered ability name.
 	 */
 	public function test_ability_info_refuses_unregistered_names( string $name ) {
-		// Core reports a lookup of an unregistered ability name as incorrect usage.
-		$this->setExpectedIncorrectUsage( 'WP_Abilities_Registry::get_registered' );
 		$this->gw_connect_as( 'administrator' );
+		$discovered = $this->gw_discovered();
 
 		$result = $this->gw_call( 'mcp-adapter-get-ability-info', [ 'ability_name' => $name ] );
+		// Older adapters look the name up with wp_get_ability(), which core
+		// reports as incorrect usage.
+		$this->gw_expect_unknown_name_notice();
 
 		$this->assertTrue( $result['isError'], wp_json_encode( $result ) );
-		$this->assertSame( "Ability '{$name}' not found", $result['content'][0]['text'] );
+		$this->assertArrayNotHasKey( 'structuredContent', $result );
+		$this->assertStringStartsWith( "Ability '{$name}' not found", $result['content'][0]['text'] );
+		$this->gw_assert_suggests_only( $result['content'][0]['text'], [ $name ], $discovered );
 	}
 
 	/**
