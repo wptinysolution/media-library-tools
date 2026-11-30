@@ -167,6 +167,11 @@ export function useBulkAiJob() {
         mountedRef.current = true;
 
         const reattach = async () => {
+            // Bulk AI jobs exist only with an active Pro licence; without Pro
+            // the progress action is not registered and admin-ajax answers 400.
+            if (typeof tsmltParams === 'undefined' || !tsmltParams.hasExtended) {
+                return;
+            }
             try {
                 const status = await bulkAiGetProgress();
                 if (!mountedRef.current) {
