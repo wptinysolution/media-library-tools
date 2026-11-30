@@ -451,8 +451,11 @@ export default function McpPage() {
                                                         <input id="tsmlt-mcp-auth-user" type="text" autoComplete="off" spellCheck={false} className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" value={authUser} onChange={(event) => setAuthUser(event.target.value)} />
                                                     </div>
                                                     <div>
-                                                        <label htmlFor="tsmlt-mcp-auth-password" className="mb-1 block text-[13px] font-semibold text-slate-800">Application password</label>
-                                                        <input id="tsmlt-mcp-auth-password" type="password" autoComplete="new-password" spellCheck={false} className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); createAuth(); } }} />
+                                                        <label htmlFor="tsmlt-mcp-auth-password" className="mb-1 block text-[13px] font-semibold text-slate-800">WordPress Application Password (not your login password)</label>
+                                                        <p id="tsmlt-mcp-auth-password-help" className="mt-0 mb-1.5 text-xs text-slate-600">
+                                                            Create one in <a href={settings.profileUrl} className="font-semibold text-blue-700 underline">Users → Profile → Application Passwords</a> and paste it here, spaces included.
+                                                        </p>
+                                                        <input id="tsmlt-mcp-auth-password" type="password" autoComplete="new-password" spellCheck={false} aria-describedby="tsmlt-mcp-auth-password-help" className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); createAuth(); } }} />
                                                     </div>
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <button
