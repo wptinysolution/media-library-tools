@@ -542,7 +542,7 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 ---
 
 == Changelog ==
-= 2.5.0 (Dec XX, 2026)=
+= 2.5.0 (Dec 01, 2026)=
 * Feature: MCP integration. AI assistants such as Claude can search, review and update your media library through the official MCP Adapter plugin. Requires WordPress 6.9+.
 * Feature: MCP tools for media details and metadata, image previews, EXIF fields, Media Groups, Used Where, duplicates, an EXIF privacy scan, media health, and read-only image sizes and settings.
 * Feature: MCP tools to trash and restore media, rename files, compress images, create WebP copies, regenerate thumbnails and export selected media to CSV. File changes and trashing start with a preview and need your confirmation. Media is never deleted permanently through MCP.
