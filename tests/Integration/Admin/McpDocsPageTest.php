@@ -74,7 +74,7 @@ class McpDocsPageTest extends WP_UnitTestCase {
 
 	/**
 	 * Administrators get one MCP item under Media, "MCP Connection",
-	 * directly after "Media Tools Settings"; the MCP Docs page is no longer a
+	 * after "Media Tools Settings" and its "Settings" sub-item; the MCP Docs page is no longer a
 	 * menu item of its own (it is the Documentation tab).
 	 */
 	public function test_menu_is_registered_after_media_tools_settings() {
@@ -91,8 +91,9 @@ class McpDocsPageTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<span class="tsmlt-submenu"', $entries[ McpPage::PAGE_SLUG ][0] );
 		$this->assertStringContainsString( '<span class="dashicons-icons"', $entries[ McpPage::PAGE_SLUG ][0] );
 		$this->assertSame( 'manage_options', $entries[ McpPage::PAGE_SLUG ][1] );
+		// Order: "Media Tools Settings", its "Settings" sub-item, then "MCP Connection".
 		$this->assertSame(
-			array_search( 'media-library-tools', $slugs, true ) + 1,
+			array_search( 'media-library-tools', $slugs, true ) + 2,
 			array_search( McpPage::PAGE_SLUG, $slugs, true )
 		);
 		$mcp_items = array_filter(

@@ -31,6 +31,11 @@ class SubMenu {
 	const MENU_CAPABILITY = 'upload_files';
 
 	/**
+	 * Link of the "Settings" sub-item: the "Media Tools Settings" page itself.
+	 */
+	const SETTINGS_LINK = 'upload.php?page=media-library-tools';
+
+	/**
 	 * Autoload method
 	 *
 	 * @return void
@@ -80,6 +85,15 @@ class SubMenu {
 			self::MENU_CAPABILITY,
 			'media-library-tools',
 			[ $this, 'wp_media_page_callback' ]
+		);
+		// "Settings" sub-item: a plain link to the same page. The URL as the
+		// slug and no callback, so the page is not registered (or rendered) twice.
+		add_submenu_page(
+			self::MENU_PAGE_SLUG,
+			esc_html__( 'Settings', 'media-library-tools' ),
+			'<span class="tsmlt-submenu" style="color: #6BBE66;"> <span class="dashicons-icons" style="transform: rotateX(180deg) rotate(180deg);font-size: 18px;"></span> ' . esc_html__( 'Settings', 'media-library-tools' ) . '</span>',
+			self::MENU_CAPABILITY,
+			self::SETTINGS_LINK
 		);
 		// One MCP page: Connection and Documentation tabs (MCP Docs merged in).
 		add_submenu_page(
