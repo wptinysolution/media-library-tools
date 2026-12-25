@@ -4,7 +4,7 @@
 WordPress plugin for media library management: rename files, bulk edit metadata, AI content generation, SVG support, rubbish file cleanup, CSV export/import, and more.
 
 - **Namespace:** `TinySolutions\mlt`
-- **Version:** 2.5.0
+- **Version:** 2.5.1
 - **PHP:** 7.4+
 - **WP:** 6.5+ (MCP / Abilities API features: 6.9+)
 - **License:** GPLv3

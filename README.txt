@@ -3,7 +3,7 @@ Contributors: tinysolution, mehediihasan
 Tags: rename, duplicate, compress images, csv export import, alt text
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 2.5.0
+Stable tag: 2.5.1
 Requires PHP: 7.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
@@ -577,9 +577,14 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 ---
 
 == Changelog ==
-= Unreleased =
-* Feature: OpenRouter as a fourth AI provider. Use models from many AI companies with one API key: let OpenRouter pick a free model (default), let it pick any model, or enter a model ID.
-* Change: New installs start with OpenRouter and free models selected. Existing sites keep their provider, keys and models.
+= 2.5.1 (Dec 25, 2026)=
+* Feature: OpenRouter as a fourth AI provider. Use models from many AI companies with one API key.
+* Feature: Three OpenRouter model options: Free Models (default, `openrouter/free`), Auto Model (Paid), and Others (May Be Paid) for any supported model ID.
+* Feature: Image analysis with OpenRouter models that accept images (Pro). A text-only model shows a clear message instead of guessing.
+* Improvement: The AI settings explain how to get a free OpenRouter API key, with links to the key page and the Quickstart guide.
+* Improvement: Clear messages for OpenRouter key, credit, rate limit, model and timeout errors. Incomplete replies are never used as suggestions.
+* Change: OpenRouter is the default AI provider on new installs. Existing sites keep their provider, API keys and models.
+* Security: OpenRouter API keys are encrypted when saved and never sent back to the browser, like the keys of the other providers.
 * Fix: Bulk AI Generate no longer sends the previous item's image with a PDF or a missing file.
 
 = 2.5.0 (Dec 01, 2026)=
