@@ -581,7 +581,7 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 * Feature: OpenRouter as a fourth AI provider. Use models from many AI companies with one API key.
 * Feature: Three OpenRouter model options: Free Models (default, `openrouter/free`), Auto Model (Paid), and Others (May Be Paid) for any supported model ID.
 * Feature: Image analysis with OpenRouter models that accept images (Pro). A text-only model shows a clear message instead of guessing.
-* Improvement: The AI settings explain how to get a free OpenRouter API key, with links to the key page and the Quickstart guide.
+* Improvement: The AI settings explain how to get a free OpenRouter API key, with a link to the key page.
 * Improvement: Clear messages for OpenRouter key, credit, rate limit, model and timeout errors. Incomplete replies are never used as suggestions.
 * Change: OpenRouter is the default AI provider on new installs. Existing sites keep their provider, API keys and models.
 * Security: OpenRouter API keys are encrypted when saved and never sent back to the browser, like the keys of the other providers.
