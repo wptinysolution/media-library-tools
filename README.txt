@@ -587,47 +587,6 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 * Security: OpenRouter API keys are encrypted when saved and never sent back to the browser, like the keys of the other providers.
 * Fix: Bulk AI Generate no longer sends the previous item's image with a PDF or a missing file.
 
-= 2.5.0 (Dec 01, 2026)=
-* Feature: MCP integration. AI assistants such as Claude can search, review and update your media library through the official MCP Adapter plugin. Requires WordPress 6.9+.
-* Feature: MCP tools for media details and metadata, image previews, EXIF fields, Media Groups, Used Where, duplicates, an EXIF privacy scan, media health, and read-only image sizes and settings.
-* Feature: MCP tools to trash and restore media, rename files, compress images, create WebP copies, regenerate thumbnails and export selected media to CSV. File changes and trashing start with a preview and need your confirmation. Media is never deleted permanently through MCP.
-* Feature: MCP Connection page with setup instructions for MCP clients and a switch to turn off MCP access. Connect through the MCP Adapter's default server or the administrator-only endpoint at /wp-json/media-library-tools/mcp.
-* Feature: Move to Trash button for duplicate images.
-* Feature: Unknown tab in Used Where that explains why an image's usage could not be confirmed.
-* Feature: EXIF on Upload settings to process EXIF, fill metadata and set the media date from EXIF. Off by default.
-* Improvement: Removing all EXIF is now lossless. Only metadata is removed; the image is not re-encoded. The full-size original, generated sizes and pre-edit backups are cleaned too, and each file is replaced only after the cleaned copy is verified.
-* Improvement: Renaming a file now also renames the full-size original of large uploads and updates its image sizes and WebP copies.
-* Improvement: Used Where scans cover WooCommerce products and variations even when WooCommerce is inactive, and work on databases without InnoDB tables.
-* Improvement: Bulk trash and restore use the WordPress trash and skip media you cannot delete.
-* Improvement: AI providers are shown as cards with the active key and model, and AI generation uses the current alt text as context.
-* Improvement: New Claude models (Haiku 5.5, Sonnet 5.5, Opus 5.5) and Gemini models (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash).
-* Change: Claude Haiku 5.5 and Gemini 3.5 Flash-Lite are the new default models; a model you chose is kept. Claude Sonnet 4.5 retires on November 30, 2026 and is replaced by Claude Sonnet 5.5. Saved Gemini 3.5 Flash and 3.7 Flash settings now use Gemini 3.6 Flash and 3.8 Flash.
-* Security: AI API keys are encrypted when saved and never sent back to the browser. Existing keys are encrypted automatically. If a key can no longer be read, AI generation pauses and a notice explains how to fix it.
-* Security: Updated the bundled SVG sanitizer to fix CVE-2026-107379, CVE-2026-107380 and CVE-2026-107381. Malformed, empty and custom-entity SVG uploads are rejected.
-* Security: AI generation works only on media items the user can edit.
-* Security: Admin CSV exports are protected against spreadsheet formula injection.
-* Security: The Used Where debug log is off by default, and the old public log file is removed.
-* Fix: Used Where scans no longer reset the attached post of your media.
-* Fix: EXIF is read from JPEG files stored with another MIME type, such as converted HEIC uploads.
-* Fix: Thousands separators in EXIF shutter speed values.
-* Fix: Backslashes are kept in new Media Group names.
-* Note: If you downgrade below 2.5.0, re-enter your AI API keys.
-
-= 2.4.0 (Sep 15, 2026)=
-* Feature: Bulk AI Generate — select media and generate Title, Alt Text, Caption and Description for all of them. Pro only.
-* Feature: Suggest Filename with AI in the Rename table. Files are never renamed until you apply a suggestion. Pro only.
-* Improvement: Bulk generation asks the AI for all selected fields in one request, cutting API calls by up to 75%.
-
-= 2.3.1 (Sep 05, 2026)=
-* Feature: AI Content Language — generate metadata in your site language instead of English.
-* Feature: Custom Instructions — add your own wording per AI field. Pro only.
-* Fix: "Attached Post" could show internal WordPress records instead of a real post.
-
-= 2.3.0 (Sep 05, 2026)=
-* Feature: Compress Images — new page for compressing JPEG, PNG, and WebP images across your media library. Pro adds unlimited compression, original backups and restore, generated image sizes, custom quality, and automatic compression on upload.
-* Feature: Convert to WebP/AVIF — generate modern WebP copies alongside your originals without replacing them. Pro adds AVIF, unlimited conversion, generated image sizes, custom quality, and automatic conversion on upload.
-* Fix: The page number in the URL could disagree with the page shown in the table.
-
 [See changelog for all versions.](https://raw.githubusercontent.com/wptinysolution/WP-Changelog/refs/heads/main/media-library-tools.txt)
 
 == Upgrade Notice ==
