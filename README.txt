@@ -587,6 +587,7 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 * Security: OpenRouter API keys are encrypted when saved and never sent back to the browser, like the keys of the other providers.
 * Security: AI suggestion errors no longer show the provider's own error text, which could include part of an API key. Clear messages for each provider replace it.
 * Fix: Bulk AI Generate no longer sends the previous item's image with a PDF or a missing file.
+* Update: Notice text.
 
 [See changelog for all versions.](https://raw.githubusercontent.com/wptinysolution/WP-Changelog/refs/heads/main/media-library-tools.txt)
 
