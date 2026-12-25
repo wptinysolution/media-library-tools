@@ -367,10 +367,6 @@ function OpenRouterNotice() {
                     Get Your Free OpenRouter API Key
                     <span className="sr-only"> (opens in a new tab)</span>
                 </a>
-                <a href="https://openrouter.ai/docs/quickstart" target="_blank" rel="noopener noreferrer" className={linkClass}>
-                    Read the OpenRouter Quickstart Guide
-                    <span className="sr-only"> (opens in a new tab)</span>
-                </a>
             </p>
         </div>
     );

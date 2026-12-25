@@ -52,14 +52,10 @@ test('appears as soon as OpenRouter is selected and stays until another provider
     assert.ok(render('openrouter').includes(TITLE));
 });
 
-test('links open the key page and the Quickstart in a new tab', () => {
+test('the notice links only to the key page, in a new tab', () => {
     const html = render('openrouter');
-    for (const [url, label] of [
-        ['https://openrouter.ai/keys', 'Get Your Free OpenRouter API Key'],
-        ['https://openrouter.ai/docs/quickstart', 'Read the OpenRouter Quickstart Guide'],
-    ]) {
-        const link = html.match(new RegExp(`<a href="${url}"[^>]*>${label}`))?.[0];
-        assert.ok(link, label);
-        assert.match(link, /target="_blank" rel="noopener noreferrer"/);
-    }
+    const link = html.match(/<a href="https:\/\/openrouter\.ai\/keys"[^>]*>Get Your Free OpenRouter API Key/)?.[0];
+    assert.ok(link);
+    assert.match(link, /target="_blank" rel="noopener noreferrer"/);
+    assert.ok(!/quickstart/i.test(html));
 });
