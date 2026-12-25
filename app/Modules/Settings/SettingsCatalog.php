@@ -65,6 +65,7 @@ class SettingsCatalog {
 		'ai_chatgpt_key',
 		'ai_gemini_key',
 		'ai_claude_key',
+		'ai_openrouter_key',
 		'tsmlt_ai_credentials',
 		'tsmlt_credentials_version',
 		'tsmlt_mcp_access_disabled',
@@ -136,6 +137,7 @@ class SettingsCatalog {
 			'ai_chatgpt_model'             => $this->define( 'ai', __( 'ChatGPT model (empty: the default model)', 'media-library-tools' ), 'string', '' ),
 			'ai_gemini_model'              => $this->define( 'ai', __( 'Gemini model (empty: the default model)', 'media-library-tools' ), 'string', '' ),
 			'ai_claude_model'              => $this->define( 'ai', __( 'Claude model (empty: the default model)', 'media-library-tools' ), 'string', '' ),
+			'ai_openrouter_model'          => $this->define( 'ai', __( 'OpenRouter model (empty: openrouter/free)', 'media-library-tools' ), 'string', '' ),
 			'ai_max_suggestion_count'      => $this->define( 'ai', __( 'Most AI suggestions per field', 'media-library-tools' ), 'integer', 1, [ 'min' => 1 ] ),
 			'track_frontend_usage'         => $this->define( 'frontend', __( 'Track media usage on the front end', 'media-library-tools' ), 'boolean', false ),
 		];

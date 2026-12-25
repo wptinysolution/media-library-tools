@@ -173,9 +173,10 @@ class CredentialHooks {
 	 */
 	public static function provider_label( string $provider ): string {
 		$labels = [
-			'chatgpt' => 'OpenAI',
-			'gemini'  => 'Gemini',
-			'claude'  => 'Claude',
+			'chatgpt'    => 'OpenAI',
+			'gemini'     => 'Gemini',
+			'claude'     => 'Claude',
+			'openrouter' => 'OpenRouter',
 		];
 
 		return $labels[ $provider ] ?? $provider;

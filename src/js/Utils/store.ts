@@ -103,7 +103,7 @@ export interface ExtendedState {
     isValidate: boolean;
 }
 
-export type AiKeyProvider = 'chatgpt' | 'gemini' | 'claude';
+export type AiKeyProvider = 'chatgpt' | 'gemini' | 'claude' | 'openrouter';
 export type AiKeyStatus = 'empty' | 'saved' | 'unreadable';
 
 export interface OptionsState {
@@ -128,7 +128,7 @@ export interface OptionsState {
     media_rename_prefix?: string;
     media_rename_suffix?: string;
     auto_rename_by_post_title?: string;
-    ai_provider?: 'chatgpt' | 'gemini' | 'claude';
+    ai_provider?: AiKeyProvider;
     ai_send_image?: boolean;
     ai_suggestion_count?: number;
     ai_max_suggestion_count?: number;
@@ -142,6 +142,11 @@ export interface OptionsState {
     ai_claude_key?: string;
     ai_claude_key_remove?: boolean;
     ai_claude_model?: string;
+    ai_openrouter_key?: string;
+    ai_openrouter_key_remove?: boolean;
+    ai_openrouter_model?: string;
+    // Last model ID saved with "Others Model"; kept by the server.
+    ai_openrouter_custom_model?: string;
     ai_key_status?: Partial<Record<AiKeyProvider, AiKeyStatus>>;
     ai_language?: string;
     ai_custom_instruction?: string;

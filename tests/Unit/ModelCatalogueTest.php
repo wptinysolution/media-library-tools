@@ -7,6 +7,8 @@
 
 use PHPUnit\Framework\TestCase;
 use TinySolutions\mlt\Controllers\AI\AiApi;
+use TinySolutions\mlt\Controllers\AI\Credentials;
+use TinySolutions\mlt\Controllers\AI\OpenRouterModels;
 
 /**
  * Reads MODEL_CATALOGUES from AiSettings.tsx and checks it against the
@@ -67,8 +69,9 @@ class ModelCatalogueTest extends TestCase {
 	 * Every provider is parsed and the UI default matches the backend default.
 	 */
 	public function test_ui_defaults_match_backend(): void {
-		$this->assertSame( [ 'chatgpt', 'gemini', 'claude' ], array_keys( self::$catalogues ) );
-		foreach ( AiApi::DEFAULT_MODELS as $provider => $model ) {
+		$this->assertSame( array_keys( Credentials::PROVIDERS ), array_merge( array_keys( self::$catalogues ), [ 'openrouter' ] ) );
+		$this->assertSame( array_keys( Credentials::PROVIDERS ), array_keys( AiApi::DEFAULT_MODELS ) );
+		foreach ( array_diff_key( AiApi::DEFAULT_MODELS, [ 'openrouter' => '' ] ) as $provider => $model ) {
 			$this->assertSame( $model, self::$catalogues[ $provider ]['default'], "UI default for $provider" );
 			$this->assertContains( $model, self::$catalogues[ $provider ]['offered'], "$provider default is offered" );
 		}
@@ -96,6 +99,25 @@ class ModelCatalogueTest extends TestCase {
 			[ 'gpt-6-astra', 'gpt-6.1-sol', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-4o-mini', 'gpt-4o', 'gpt-4.1', 'gpt-4.1-mini' ],
 			self::$catalogues['chatgpt']['offered']
 		);
+	}
+
+	/**
+	 * OpenRouter has no list: the UI offers the same two routers as PHP, or any
+	 * ID, under the agreed names, and the free router is the default.
+	 */
+	public function test_openrouter_modes_match_backend(): void {
+		$root = dirname( __DIR__, 2 ) . '/src/js/';
+		$ts   = (string) file_get_contents( $root . 'Utils/openRouterModel.ts' );
+		$tsx  = (string) file_get_contents( $root . 'Component/Settings/AiSettings.tsx' );
+		$this->assertStringContainsString( "FREE_ROUTER = '" . OpenRouterModels::FREE_ROUTER . "'", $ts );
+		$this->assertStringContainsString( "AUTO_ROUTER = '" . OpenRouterModels::AUTO_ROUTER . "'", $ts );
+		$this->assertSame( OpenRouterModels::FREE_ROUTER, AiApi::DEFAULT_MODELS['openrouter'] );
+		preg_match_all( "/^        label: '([^']+)',$/m", $tsx, $labels );
+		$this->assertSame( [ 'Free Models (Auto)', 'Auto Model', 'Others Model' ], $labels[1] );
+		$this->assertDoesNotMatchRegularExpression( '/custom model/i', $tsx );
+		// The example ID is only ever a placeholder.
+		$this->assertStringContainsString( 'placeholder="e.g. openai/gpt-4o-mini"', $tsx );
+		$this->assertSame( 1, substr_count( $tsx, 'openai/gpt-4o-mini' ) );
 	}
 
 	/**

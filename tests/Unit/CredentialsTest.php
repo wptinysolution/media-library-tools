@@ -607,9 +607,10 @@ class CredentialsTest extends TestCase {
 		$this->assertFalse( $options['ai_claude_key_remove'] );
 		$this->assertSame(
 			[
-				'chatgpt' => 'saved',
-				'gemini'  => 'saved',
-				'claude'  => 'empty',
+				'chatgpt'    => 'saved',
+				'gemini'     => 'saved',
+				'claude'     => 'empty',
+				'openrouter' => 'empty',
 			],
 			$options['ai_key_status']
 		);

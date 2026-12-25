@@ -77,6 +77,7 @@ spl_autoload_register(
 		'TinySolutions\\mlt\\Controllers\\AI\\AiApi' => __DIR__ . '/app/Controllers/AI/AiApi.php',
 		'TinySolutions\\mlt\\Controllers\\AI\\CredentialHooks' => __DIR__ . '/app/Controllers/AI/CredentialHooks.php',
 		'TinySolutions\\mlt\\Controllers\\AI\\Credentials' => __DIR__ . '/app/Controllers/AI/Credentials.php',
+		'TinySolutions\\mlt\\Controllers\\AI\\OpenRouterModels' => __DIR__ . '/app/Controllers/AI/OpenRouterModels.php',
 		'TinySolutions\\mlt\\Controllers\\Admin\\Api' => __DIR__ . '/app/Controllers/Admin/Api.php',
 		'TinySolutions\\mlt\\Controllers\\Admin\\McpDocsPage' => __DIR__ . '/app/Controllers/Admin/McpDocsPage.php',
 		'TinySolutions\\mlt\\Controllers\\Admin\\McpPage' => __DIR__ . '/app/Controllers/Admin/McpPage.php',

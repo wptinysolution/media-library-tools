@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useStore, type AiKeyProvider } from '@/js/Utils/store';
 import SettingRow from '@/js/Component/Common/SettingRow';
+import { checkOpenRouterModel } from '@/js/Utils/Data';
+import { AUTO_ROUTER, EMPTY_MODEL_ID, FREE_ROUTER, modelIdError, normalizeModelId, openRouterMode, type OpenRouterMode, type OpenRouterModelCheck } from '@/js/Utils/openRouterModel';
 import ProLabel from "@/js/Component/Badges/ProLabel";
 
 const EyeIcon = () => (
@@ -35,7 +37,7 @@ type ModelCatalogue = {
 
 // Model IDs and defaults are kept in sync with AiApi::DEFAULT_MODELS and the
 // retirement tables in AiApi.php (checked by tests/ModelCatalogueTest.php).
-const MODEL_CATALOGUES: Record<AiKeyProvider, ModelCatalogue> = {
+const MODEL_CATALOGUES: Record<Exclude<AiKeyProvider, 'openrouter'>, ModelCatalogue> = {
     // Chat Completions model list:
     // https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
     chatgpt: {
@@ -83,7 +85,7 @@ const MODEL_CATALOGUES: Record<AiKeyProvider, ModelCatalogue> = {
  * Model dropdown for one provider. A saved model that is no longer offered
  * stays selected and is labelled, so the setting is never changed silently.
  */
-function ModelSelect({ provider }: { provider: AiKeyProvider }) {
+function ModelSelect({ provider }: { provider: keyof typeof MODEL_CATALOGUES }) {
     const { options, setOptions } = useStore();
     const catalogue = MODEL_CATALOGUES[provider];
     const field = `ai_${provider}_model` as const;
@@ -113,10 +115,161 @@ function ModelSelect({ provider }: { provider: AiKeyProvider }) {
     );
 }
 
-const AI_PROVIDERS: { id: AiKeyProvider; name: string; vendor: string; initials: string }[] = [
-    { id: 'chatgpt', name: 'ChatGPT', vendor: 'OpenAI', initials: 'GP' },
-    { id: 'gemini', name: 'Gemini', vendor: 'Google', initials: 'GE' },
-    { id: 'claude', name: 'Claude', vendor: 'Anthropic', initials: 'CL' },
+const MODEL_CHECK_TONES: Record<OpenRouterModelCheck['status'], string> = {
+    vision: 'text-green-700',
+    text_only: 'text-gray-600',
+    invalid: 'text-red-700',
+    not_found: 'text-red-700',
+    unsupported: 'text-red-700',
+    unknown: 'text-amber-700',
+};
+
+const OPENROUTER_MODES: { id: OpenRouterMode; label: string; description: string; imageNote?: string }[] = [
+    {
+        id: 'free',
+        label: 'Free Models (Auto)',
+        description: 'OpenRouter picks an available free model for each request. No model charges. Free models have low limits per minute and per day, can be slow, and may be unavailable at times.',
+        imageNote: 'Only some free models accept images. If none is available, you will see an error and nothing is generated.',
+    },
+    {
+        id: 'auto',
+        label: 'Auto Model',
+        description: 'OpenRouter picks a model for each request. Charges may apply: each request is billed to your OpenRouter account at the price of the model it picks.',
+        imageNote: 'Not every model accepts images. If OpenRouter finds none that does, you will see an error and nothing is generated.',
+    },
+    {
+        id: 'others',
+        label: 'Others Model',
+        description: 'You choose the model by its OpenRouter model ID. Pricing varies by model.',
+    },
+];
+
+/**
+ * OpenRouter model choice: the free router, the auto router, or any model by
+ * ID. An entered ID is checked with OpenRouter so a missing or text-only model
+ * is noticed before it is used.
+ */
+function OpenRouterModelField() {
+    const { options, setOptions } = useStore();
+    const saved = options.ai_openrouter_model ?? '';
+    // Keeps the ID field open while an ID that starts like a router is typed.
+    const [editingId, setEditingId] = useState(false);
+    const mode: OpenRouterMode = editingId ? 'others' : openRouterMode(saved);
+    const modelId = 'others' === mode && saved !== EMPTY_MODEL_ID ? saved : '';
+    const formatError = modelId ? modelIdError(normalizeModelId(modelId)) : '';
+    const [check, setCheck] = useState<OpenRouterModelCheck | null>(null);
+
+    // Fresh statuses arrive after every save; show the saved choice then.
+    useEffect(() => {
+        setEditingId(false);
+    }, [options.ai_key_status]);
+
+    useEffect(() => {
+        setCheck(null);
+        if (!modelId || formatError) return;
+        let stale = false;
+        const timer = setTimeout(async () => {
+            let result: OpenRouterModelCheck | null = null;
+            try {
+                result = await checkOpenRouterModel(normalizeModelId(modelId));
+            } catch {
+                // Handled below with a missing result.
+            }
+            if (stale) return;
+            setCheck(result?.status ? result : { status: 'unknown', message: 'Could not check this model. You can still save it.' });
+        }, 600);
+        return () => {
+            stale = true;
+            clearTimeout(timer);
+        };
+    }, [modelId, formatError]);
+
+    const chooseMode = (next: OpenRouterMode) => {
+        setEditingId('others' === next);
+        if ('others' === next) {
+            setOptions({ ai_openrouter_model: options.ai_openrouter_custom_model || EMPTY_MODEL_ID });
+        } else {
+            setOptions({ ai_openrouter_model: 'free' === next ? FREE_ROUTER : AUTO_ROUTER });
+        }
+    };
+
+    return (
+        <div role="radiogroup" aria-label="OpenRouter model" className="w-full max-w-2xl space-y-3">
+            {OPENROUTER_MODES.map(({ id, label, description, imageNote }) => {
+                const selected = mode === id;
+                return (
+                    <div
+                        key={id}
+                        className={`rounded-lg border p-4 transition-colors ${selected ? 'border-blue-600 ring-1 ring-blue-600 bg-blue-50/40' : 'border-gray-200 bg-white'}`}
+                    >
+                        <label className="flex items-start gap-3 cursor-pointer">
+                            <input
+                                type="radio"
+                                name="ai_openrouter_mode"
+                                value={id}
+                                className="mt-0.5! mr-0! shrink-0"
+                                checked={selected}
+                                onChange={() => chooseMode(id)}
+                            />
+                            <span className="min-w-0">
+                                <span className="block text-sm font-semibold text-gray-900">
+                                    {label}
+                                    {'free' === id && <span className="ml-2 font-normal text-gray-500">Default</span>}
+                                </span>
+                                <span className="mt-1 block text-sm text-gray-500">{description}</span>
+                            </span>
+                        </label>
+                        {selected && imageNote && options.ai_send_image && (
+                            <p className="mt-3! mb-0! ml-7! text-sm text-amber-700">{imageNote}</p>
+                        )}
+                        {selected && 'others' === id && (
+                            <div className="mt-3 ml-7 max-w-md space-y-2">
+                                <input
+                                    type="text"
+                                    aria-label="OpenRouter model ID"
+                                    aria-describedby="tsmlt-openrouter-model-help tsmlt-openrouter-model-status"
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="e.g. openai/gpt-4o-mini"
+                                    value={modelId}
+                                    onChange={(e) => {
+                                        setEditingId(true);
+                                        setOptions({ ai_openrouter_model: e.target.value.trim() || EMPTY_MODEL_ID });
+                                    }}
+                                />
+                                <p id="tsmlt-openrouter-model-help" className="m-0! text-sm text-gray-500">
+                                    Enter an OpenRouter model ID. You can use any supported free or paid model.{' '}
+                                    <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                                        Browse Available Models
+                                        <span className="sr-only"> (opens in a new tab)</span>
+                                    </a>
+                                </p>
+                                <div id="tsmlt-openrouter-model-status" aria-live="polite" className="text-sm">
+                                    {!modelId && <p className="m-0! text-gray-500">Your current model stays in use until you save a valid ID.</p>}
+                                    {formatError && <p className="m-0! text-red-700">{formatError}</p>}
+                                    {modelId && !formatError && !check && <p className="m-0! text-gray-500">Checking model…</p>}
+                                    {check && <p className={`m-0! ${MODEL_CHECK_TONES[check.status]}`}>{check.message}</p>}
+                                </div>
+                                {check?.status === 'text_only' && options.ai_send_image && (
+                                    <p role="alert" className="m-0! rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                                        &quot;Send Image to AI&quot; is on, but this model cannot analyze images. Generating text for an image will fail with an error. Enter a model that accepts images, or turn off &quot;Send Image to AI&quot;.
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+const AI_PROVIDERS: { id: AiKeyProvider; name: string; byline: string; initials: string }[] = [
+    { id: 'chatgpt', name: 'ChatGPT', byline: 'by OpenAI', initials: 'GP' },
+    { id: 'gemini', name: 'Gemini', byline: 'by Google', initials: 'GE' },
+    { id: 'claude', name: 'Claude', byline: 'by Anthropic', initials: 'CL' },
+    { id: 'openrouter', name: 'OpenRouter', byline: 'Models from many companies', initials: 'OR' },
 ];
 
 const KEY_STATUS_BADGES: Record<string, { label: string; className: string }> = {
@@ -141,8 +294,8 @@ function ProviderPicker() {
     const provider = options.ai_provider ?? 'gemini';
 
     return (
-        <div role="radiogroup" aria-label="AI provider" className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-2xl">
-            {AI_PROVIDERS.map(({ id, name, vendor, initials }) => {
+        <div role="radiogroup" aria-label="AI provider" className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl">
+            {AI_PROVIDERS.map(({ id, name, byline, initials }) => {
                 const selected = provider === id;
                 const badge = KEY_STATUS_BADGES[options.ai_key_status?.[id] ?? 'empty'] ?? KEY_STATUS_BADGES.empty;
                 return (
@@ -172,7 +325,7 @@ function ProviderPicker() {
                                     </span>
                                     <span className="min-w-0">
                                         <span className="block text-sm font-semibold text-gray-900">{name}</span>
-                                        <span className="block text-xs text-gray-500">by {vendor}</span>
+                                        <span className="block text-xs text-gray-500">{byline}</span>
                                     </span>
                                 </div>
                                 <span
@@ -198,6 +351,31 @@ function ProviderPicker() {
     );
 }
 
+/** Shown under the provider cards while OpenRouter is selected, saved or not. */
+function OpenRouterNotice() {
+    const linkClass = 'font-medium text-blue-700 underline hover:text-blue-900';
+    return (
+        <div role="status" className="bg-blue-50 border border-blue-200 rounded-md px-4 py-3 mt-4 max-w-2xl">
+            <p className="text-sm text-blue-900 m-0!">
+                <strong>Use OpenRouter for Free AI Access</strong>
+            </p>
+            <p className="text-sm text-blue-800 mt-1! mb-0!">
+                You can get a free API key from OpenRouter and start using free AI models with Media Library Tools. No paid subscription is required to get started. Free model availability and usage limits depend on OpenRouter.
+            </p>
+            <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm mt-2! mb-0!">
+                <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className={linkClass}>
+                    Get Your Free OpenRouter API Key
+                    <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                <a href="https://openrouter.ai/docs/quickstart" target="_blank" rel="noopener noreferrer" className={linkClass}>
+                    Read the OpenRouter Quickstart Guide
+                    <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+            </p>
+        </div>
+    );
+}
+
 const AI_PROMPT_FIELDS = [
     { key: 'ai_instruction_title', label: 'Title', placeholder: 'e.g. Always include the product colour.' },
     { key: 'ai_instruction_alt_text', label: 'Alt Text', placeholder: 'e.g. Describe the setting for screen readers.' },
@@ -213,6 +391,7 @@ const AI_KEY_PLACEHOLDERS: Record<AiKeyProvider, string> = {
     chatgpt: 'sk-...',
     gemini: 'AIza...',
     claude: 'sk-ant-...',
+    openrouter: 'sk-or-...',
 };
 
 /**
@@ -330,6 +509,7 @@ export default function AiSettings() {
                     <p className="text-sm text-gray-500 mt-3! mb-0!">
                         Choose the provider used for AI suggestions. Keys for every provider stay saved; only the active provider&apos;s key is used.
                     </p>
+                    {provider === 'openrouter' && <OpenRouterNotice />}
                 </SettingRow>
 
                 {provider === 'chatgpt' && (
@@ -361,6 +541,20 @@ export default function AiSettings() {
                         </SettingRow>
                         <SettingRow label="Claude Model:" bordered>
                             <ModelSelect provider="claude" />
+                        </SettingRow>
+                    </>
+                )}
+
+                {provider === 'openrouter' && (
+                    <>
+                        <SettingRow label="OpenRouter API Key:" bordered>
+                            <p className="text-sm text-gray-500 mt-0! max-w-2xl">
+                                Access models from many AI companies with one OpenRouter API key. Quality, speed, cost and availability vary by model. If a model is slow or returns errors, try another one.
+                            </p>
+                            <ApiKeyField provider="openrouter" />
+                        </SettingRow>
+                        <SettingRow label="OpenRouter Model:" bordered>
+                            <OpenRouterModelField />
                         </SettingRow>
                     </>
                 )}

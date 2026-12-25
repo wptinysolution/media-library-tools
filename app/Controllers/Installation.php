@@ -6,6 +6,7 @@ namespace TinySolutions\mlt\Controllers;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit( 'This script cannot be accessed directly.' );
 }
+use TinySolutions\mlt\Controllers\AI\Credentials;
 use TinySolutions\mlt\Helpers\Fns;
 use TinySolutions\mlt\Modules\Rubbish\RubbishScanner;
 use TinySolutions\mlt\Modules\UsedWhere\UsedWhereScanner;
@@ -15,12 +16,15 @@ use TinySolutions\mlt\Modules\UsedWhere\UsedWhereScanner;
  */
 class Installation {
 	/**
+	 * Set up a new install, or update an existing one on reactivation.
+	 *
 	 * @return void
 	 */
 	public static function activate() {
 		$current_version = get_option( 'tsmlt_plugin_version' );
 
 		if ( ! $current_version ) {
+			self::set_new_install_provider();
 			$tsmlt_media                   = get_option( 'tsmlt_settings', [] );
 			$tsmlt_media['media_per_page'] = absint( $tsmlt_media['media_per_page'] ?? 20 );
 			if ( empty( $tsmlt_media['media_table_column'] ) ) {
@@ -63,6 +67,10 @@ class Installation {
 		if ( $current_version && version_compare( $current_version, TSMLT_VERSION, '>=' ) ) {
 			return;
 		}
+		if ( ! $current_version ) {
+			// No activation hook ran here, e.g. a subsite of a network activation.
+			self::set_new_install_provider();
+		}
 		self::create_tables();
 		// Same stale-rubbish cleanup as activation(): this path is what actually
 		// runs for most sites, since a plugin update bumps the version without
@@ -71,6 +79,20 @@ class Installation {
 		// Earlier releases left a predictable, possibly public debug log.
 		UsedWhereScanner::delete_legacy_debug_log();
 		update_option( 'tsmlt_plugin_version', TSMLT_VERSION );
+	}
+
+	/**
+	 * Select the default AI provider on a site that has never had settings.
+	 *
+	 * Saved as a setting instead of changing the fallback in AiApi and the
+	 * settings page: older sites without a saved provider keep using Gemini.
+	 *
+	 * @return void
+	 */
+	private static function set_new_install_provider() {
+		if ( false === get_option( 'tsmlt_settings' ) ) {
+			update_option( 'tsmlt_settings', [ 'ai_provider' => Credentials::DEFAULT_PROVIDER ] );
+		}
 	}
 
 	/**

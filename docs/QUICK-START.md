@@ -126,7 +126,7 @@ When switching themes or images look broken:
 ### Pro Features
 - Auto-rename uploads (by post title, custom pattern)
 - Auto alt text (generated from content)
-- AI content generation (ChatGPT, Gemini, Claude)
+- AI content generation (ChatGPT, Gemini, Claude, OpenRouter)
 - Delete/ignore rubbish files
 - Merge duplicates with reference updates
 - Trash management

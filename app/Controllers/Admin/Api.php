@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 use TinySolutions\mlt\Controllers\AI\CredentialHooks;
 use TinySolutions\mlt\Controllers\AI\Credentials;
+use TinySolutions\mlt\Controllers\AI\OpenRouterModels;
 use TinySolutions\mlt\Helpers\Fns;
 use TinySolutions\mlt\Helpers\ExifFilter;
 use TinySolutions\mlt\Modules\Rename\RenameModule;
@@ -96,6 +97,10 @@ class Api {
 
 
 	/**
+	 * Save the settings form.
+	 *
+	 * @param array $request_data Request parameters.
+	 *
 	 * @return array
 	 */
 	public function update_option( array $request_data ) {
@@ -135,7 +140,8 @@ class Api {
 			$tsmlt_media[ $exif_key ] = ! empty( $parameters[ $exif_key ] ) ? 1 : 0;
 		}
 
-		$tsmlt_media['ai_provider']      = in_array( $parameters['ai_provider'] ?? '', [ 'chatgpt', 'gemini', 'claude' ], true ) ? $parameters['ai_provider'] : 'gemini';
+		// A missing or unknown provider never replaces the saved one.
+		$tsmlt_media['ai_provider']      = in_array( $parameters['ai_provider'] ?? '', array_keys( Credentials::PROVIDERS ), true ) ? $parameters['ai_provider'] : ( $tsmlt_media['ai_provider'] ?? 'gemini' );
 		$ai_max                          = max( 1, (int) apply_filters( 'tsmlt_ai_max_suggestion_count', 1 ) );
 		$tsmlt_media['ai_send_image']    = $ai_max > 1 && ! empty( $parameters['ai_send_image'] );
 		$tsmlt_media['ai_suggestion_count'] = min( $ai_max, max( 1, (int) ( $parameters['ai_suggestion_count'] ?? 1 ) ) );
@@ -144,6 +150,9 @@ class Api {
 		$tsmlt_media['ai_chatgpt_model'] = sanitize_text_field( $parameters['ai_chatgpt_model'] ?? '' );
 		$tsmlt_media['ai_gemini_model']  = sanitize_text_field( $parameters['ai_gemini_model']  ?? '' );
 		$tsmlt_media['ai_claude_model']  = sanitize_text_field( $parameters['ai_claude_model']  ?? '' );
+
+		// An invalid OpenRouter model ID is reported below and the saved one kept.
+		$model_error = self::apply_openrouter_model( $tsmlt_media, $parameters );
 
 		// Empty ai_language means "site default" and is resolved from the locale at generation time.
 		$tsmlt_media['ai_language'] = sanitize_text_field( $parameters['ai_language'] ?? '' );
@@ -174,7 +183,7 @@ class Api {
 						/* translators: %s: provider names, e.g. "Gemini". */
 						__( 'Settings saved, but the %s API key was not saved: this server cannot encrypt API keys (the PHP sodium extension and WordPress\'s sodium_compat library are both unavailable). Your existing keys were not changed. Please ask your host to enable the PHP sodium extension.', 'media-library-tools' ),
 						implode( ', ', $failed )
-					)
+					) . $model_error
 				),
 			];
 		}
@@ -186,8 +195,14 @@ class Api {
 						/* translators: %s: provider names, e.g. "Gemini". */
 						__( 'Settings saved, but the %s API key could not be saved securely. Please try again.', 'media-library-tools' ),
 						implode( ', ', $failed )
-					)
+					) . $model_error
 				),
+			];
+		}
+		if ( '' !== $model_error ) {
+			return [
+				'updated' => false,
+				'message' => esc_html( __( 'Other settings saved.', 'media-library-tools' ) . $model_error ),
 			];
 		}
 
@@ -195,6 +210,34 @@ class Api {
 			'updated' => true,
 			'message' => esc_html__( 'Settings saved.', 'media-library-tools' ),
 		];
+	}
+
+	/**
+	 * Apply the OpenRouter model from the settings form.
+	 *
+	 * @param array $settings   Settings being saved; changed only when the model is valid.
+	 * @param array $parameters Request parameters.
+	 *
+	 * @return string Unescaped message starting with a space, or '' when there is nothing to report.
+	 */
+	private static function apply_openrouter_model( array &$settings, array $parameters ): string {
+		if ( ! isset( $parameters['ai_openrouter_model'] ) ) {
+			return '';
+		}
+
+		$model = OpenRouterModels::normalize( $parameters['ai_openrouter_model'] );
+		$error = '' === $model ? '' : OpenRouterModels::format_error( $model );
+		if ( '' !== $error ) {
+			return ' ' . __( 'The OpenRouter model was not changed.', 'media-library-tools' ) . ' ' . $error;
+		}
+
+		$settings['ai_openrouter_model'] = $model;
+		if ( '' !== $model && ! in_array( $model, [ OpenRouterModels::FREE_ROUTER, OpenRouterModels::AUTO_ROUTER ], true ) ) {
+			// Remembered so switching to an automatic mode does not lose the ID.
+			$settings['ai_openrouter_custom_model'] = $model;
+		}
+
+		return '';
 	}
 
 	/**

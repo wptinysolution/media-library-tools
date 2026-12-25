@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import toast from 'react-hot-toast';
 import { interpretTrashResponse, type DuplicateTrashOutcome } from "@/js/Utils/duplicateDelete";
 import type { McpCredentials } from "@/js/Utils/mcpConnect";
+import type { OpenRouterModelCheck } from "@/js/Utils/openRouterModel";
 
 /**
  * Detect a stale-nonce failure: WordPress returns "-1" (or "0") with HTTP 200
@@ -198,6 +199,12 @@ export const updateOptins = async (prams: unknown): Promise<AxiosResponse> => {
     const response = await ajaxPost('tsmlt_update_option', prams);
     notifications(200 === response.status && response.data.updated, response.data.message);
     return response;
+};
+
+/** Ask the server whether an OpenRouter model exists and accepts images. */
+export const checkOpenRouterModel = async (model: string): Promise<OpenRouterModelCheck> => {
+    const response = await ajaxPost('tsmlt_ai_check_openrouter_model', { model });
+    return response.data as OpenRouterModelCheck;
 };
 
 export const getDates = async (): Promise<AxiosResponse> => {

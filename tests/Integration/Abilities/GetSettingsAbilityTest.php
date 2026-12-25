@@ -43,6 +43,7 @@ class GetSettingsAbilityTest extends WP_UnitTestCase {
 		'ai_chatgpt_model',
 		'ai_gemini_model',
 		'ai_claude_model',
+		'ai_openrouter_model',
 		'ai_max_suggestion_count',
 		'track_frontend_usage',
 	];
@@ -218,7 +219,7 @@ class GetSettingsAbilityTest extends WP_UnitTestCase {
 		$this->assertFalse( $settings['conversion_webp_enabled']['value'] );
 		$this->assertTrue( $settings['conversion_webp_enabled']['default'] );
 		$this->assertSame( 'claude', $settings['ai_provider']['value'] );
-		$this->assertSame( [ 'chatgpt', 'gemini', 'claude' ], $settings['ai_provider']['allowed'] );
+		$this->assertSame( [ 'chatgpt', 'gemini', 'claude', 'openrouter' ], $settings['ai_provider']['allowed'] );
 		$this->assertSame( 'de_DE', $settings['ai_language']['value'] );
 		$this->assertSame( 'claude-test-model', $settings['ai_claude_model']['value'] );
 		$this->assertSame( 1, $settings['ai_max_suggestion_count']['value'] );
@@ -240,6 +241,7 @@ class GetSettingsAbilityTest extends WP_UnitTestCase {
 			[
 				'ai_gemini_key'            => $legacy,
 				'ai_chatgpt_key'           => $legacy,
+				'ai_openrouter_key'        => $legacy,
 				'delete_data_on_uninstall' => 1,
 				'others_file_support'      => [ 'svg' ],
 				'custom_image_sizes'       => [ [ 'sizeKey' => 'tsmlt_secret_size' ] ],
@@ -254,7 +256,7 @@ class GetSettingsAbilityTest extends WP_UnitTestCase {
 		foreach ( [ $legacy, $saved, 'tsmlt_secret_size', 'svg', 'tsmlt_ai_credentials', 'tsmlt_credentials_version', 'tsmlt_mcp_access_disabled', '_key"', 'delete_data_on_uninstall', 'others_file_support', 'custom_image_sizes', 'media_table_column' ] as $secret ) {
 			$this->assertStringNotContainsString( $secret, $json, $secret );
 		}
-		$this->assertSame( [ 'chatgpt', 'gemini', 'claude' ], array_keys( $result['ai_key_status'] ) );
+		$this->assertSame( [ 'chatgpt', 'gemini', 'claude', 'openrouter' ], array_keys( $result['ai_key_status'] ) );
 		foreach ( $result['ai_key_status'] as $status ) {
 			$this->assertContains( $status, [ 'saved', 'empty', 'unreadable' ] );
 		}
@@ -270,7 +272,7 @@ class GetSettingsAbilityTest extends WP_UnitTestCase {
 	 */
 	public function test_unknown_and_excluded_keys() {
 		$messages = [];
-		foreach ( [ 'no_such_setting', 'delete_data_on_uninstall', 'others_file_support', 'ai_gemini_key', 'tsmlt_mcp_access_disabled', 'tsmlt_ai_credentials', 'custom_image_sizes', 'compression_backup_originals' ] as $key ) {
+		foreach ( [ 'no_such_setting', 'delete_data_on_uninstall', 'others_file_support', 'ai_gemini_key', 'ai_openrouter_key', 'tsmlt_mcp_access_disabled', 'tsmlt_ai_credentials', 'custom_image_sizes', 'compression_backup_originals' ] as $key ) {
 			$error = self::call( [ 'keys' => [ 'media_per_page', $key ] ] );
 			$this->assertSame( GetSettings::ERROR_NOT_SUPPORTED, $error->get_error_code(), $key );
 			$this->assertSame( 400, $error->get_error_data()['status'], $key );
@@ -292,7 +294,7 @@ class GetSettingsAbilityTest extends WP_UnitTestCase {
 		$this->assertSame( [ 'ai_provider', 'media_per_page' ], array_column( $keys['settings'], 'key' ), 'In the order asked.' );
 		$status = self::call( [ 'keys' => [ 'ai_key_status' ] ] );
 		$this->assertSame( [], $status['settings'] );
-		$this->assertCount( 3, $status['ai_key_status'] );
+		$this->assertCount( 4, $status['ai_key_status'] );
 
 		$invalid = [
 			[ 'keys' => [] ],

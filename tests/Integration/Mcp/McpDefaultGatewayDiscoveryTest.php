@@ -134,7 +134,7 @@ class McpDefaultGatewayDiscoveryTest extends WP_UnitTestCase {
 		foreach ( [ ABSPATH, WP_CONTENT_DIR, wp_upload_dir()['basedir'], untrailingslashit( TSMLT_PATH ) ] as $path ) {
 			$this->assertStringNotContainsString( untrailingslashit( $path ), $json, 'No server path may be revealed.' );
 		}
-		foreach ( [ 'tsmlt_ai_credentials', 'ai_chatgpt_key', 'ai_gemini_key', 'ai_claude_key', 'ai_custom_instruction', '_wp_attached_file', 'image_meta' ] as $key ) {
+		foreach ( [ 'tsmlt_ai_credentials', 'ai_chatgpt_key', 'ai_gemini_key', 'ai_claude_key', 'ai_openrouter_key', 'ai_custom_instruction', '_wp_attached_file', 'image_meta' ] as $key ) {
 			$this->assertStringNotContainsString( $key, $json );
 		}
 	}

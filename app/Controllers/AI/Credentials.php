@@ -48,12 +48,18 @@ final class Credentials {
 	const FORMAT_VERSION = 1;
 
 	/**
+	 * Provider selected on new installs; see Installation::activate().
+	 */
+	const DEFAULT_PROVIDER = 'openrouter';
+
+	/**
 	 * Provider => legacy plaintext field in `tsmlt_settings`.
 	 */
 	const PROVIDERS = [
-		'chatgpt' => 'ai_chatgpt_key',
-		'gemini'  => 'ai_gemini_key',
-		'claude'  => 'ai_claude_key',
+		'chatgpt'    => 'ai_chatgpt_key',
+		'gemini'     => 'ai_gemini_key',
+		'claude'     => 'ai_claude_key',
+		'openrouter' => 'ai_openrouter_key',
 	];
 
 	/**

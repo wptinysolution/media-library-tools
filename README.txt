@@ -12,7 +12,7 @@ AI-powered bulk rename, bulk edit metadata, compress images, find duplicates, cl
 
 == Description ==
 
-**Media Library Tools** is the most complete WordPress media management plugin available. It gives you full control over your media library — export your entire library to CSV, bulk-import metadata updates, rename files for better SEO, bulk edit alt text, compress JPEG, PNG, and WebP images and convert them to modern WebP/AVIF to speed up your site, find and remove duplicate images, clean up orphaned files, track where every image is used, and generate AI-powered metadata using ChatGPT, Gemini, or Claude.
+**Media Library Tools** is the most complete WordPress media management plugin available. It gives you full control over your media library — export your entire library to CSV, bulk-import metadata updates, rename files for better SEO, bulk edit alt text, compress JPEG, PNG, and WebP images and convert them to modern WebP/AVIF to speed up your site, find and remove duplicate images, clean up orphaned files, track where every image is used, and generate AI-powered metadata using ChatGPT, Gemini, Claude, or OpenRouter.
 
 Whether you run a blog, WooCommerce store, or content-heavy site, Media Library Tools helps you keep your media library clean, organized, and SEO-optimized.
 
@@ -46,7 +46,7 @@ Most WordPress sites accumulate hundreds or thousands of media files over time �
 
 = AI Content Generator =
 * Generate SEO-optimized alt text, title, caption, description, and filename for any media file
-* Supports three AI providers: **ChatGPT** (GPT-6, GPT-5.6, GPT-4o, and more), **Google Gemini** (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, and 2.5), and **Anthropic Claude** (Haiku, Sonnet and Opus 5.5 and 4.x)
+* Supports four AI providers: **ChatGPT** (GPT-6, GPT-5.6, GPT-4o, and more), **Google Gemini** (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, and 2.5), **Anthropic Claude** (Haiku, Sonnet and Opus 5.5 and 4.x), and **OpenRouter** (models from many AI companies with one API key)
 * AI considers your site name, tagline, existing metadata, and attached post context for accurate, relevant results
 * Free plan includes 1 AI suggestion per field
 
@@ -255,6 +255,11 @@ Gemini 3.5 Flash-Lite (default), Gemini 3.6 Flash, Gemini 3.8 Flash. Gemini 2.5 
 = Anthropic Claude =
 Claude Haiku 5.5 (default), Claude Sonnet 5.5, Claude Opus 5.5, Claude Haiku 4.5, Claude Sonnet 4.6, Claude Opus 4.6
 
+= OpenRouter =
+* **Free Models (Auto)** (default) — OpenRouter picks an available free model for each request
+* **Auto Model** — OpenRouter picks a model for each request; charges may apply
+* **Others Model** — any supported OpenRouter model, free or paid, by its model ID
+
 **What the AI generates:**
 
 * **Title** — 3 to 8 words, title case
@@ -440,16 +445,46 @@ Yes — this is a Pro feature. Enable **Default Alt Text Based on Post Title**, 
 Yes — this is a Pro feature. Enable **Auto Inject Alt Text** in **Settings > Renamer Settings**. When WordPress renders image tags on the frontend, the plugin fills in any missing `alt` attribute using a priority fallback: post title → filename → custom default text. This improves both SEO and WCAG 2.1 accessibility across your entire site without touching individual media records.
 
 = How does the AI content generator work? =
-Go to **Settings > AI Settings**, select your AI provider (ChatGPT, Google Gemini, or Anthropic Claude), enter your API key, and choose a model. Then open the **Media Table** or **Media Rename** table and click the **AI** button on any media item. The plugin sends the file metadata (and the image itself in Pro) to the AI and returns SEO-optimized suggestions for title, alt text, caption, description, and filename.
+Go to **Settings > AI Settings**, select your AI provider (ChatGPT, Google Gemini, Anthropic Claude, or OpenRouter), enter your API key, and choose a model. Then open the **Media Table** or **Media Rename** table and click the **AI** button on any media item. The plugin sends the file metadata (and the image itself in Pro) to the AI and returns SEO-optimized suggestions for title, alt text, caption, description, and filename.
 
 = Which AI providers and models are supported? =
-The plugin supports **ChatGPT** (GPT-6, GPT-5.6, GPT-5.5, GPT-4o, GPT-4.1, and more), **Google Gemini** (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, and the 2.5 models for accounts that already use them), and **Anthropic Claude** (Haiku, Sonnet and Opus 5.5, plus Haiku 4.5, Sonnet 4.6 and Opus 4.6). You can switch providers and models at any time in Settings. If a model you saved is retired by its provider, the plugin switches to the provider's recommended replacement on the retirement date and the settings page shows the change.
+The plugin supports **ChatGPT** (GPT-6, GPT-5.6, GPT-5.5, GPT-4o, GPT-4.1, and more), **Google Gemini** (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, and the 2.5 models for accounts that already use them), **Anthropic Claude** (Haiku, Sonnet and Opus 5.5, plus Haiku 4.5, Sonnet 4.6 and Opus 4.6), and **OpenRouter** (Free Models (Auto), Auto Model, or any supported model by its ID). You can switch providers and models at any time in Settings. If a ChatGPT, Gemini or Claude model you saved is retired by its provider, the plugin switches to the provider's recommended replacement on the retirement date and the settings page shows the change. The plugin never changes your OpenRouter choice: if a model is unavailable you get an error and choose another yourself.
+
+= How do I set up OpenRouter? =
+OpenRouter is the selected provider on new installs. Sites that update keep the provider they already use.
+
+1. Create an account at [openrouter.ai](https://openrouter.ai/) and [create a free API key](https://openrouter.ai/keys). The [Quickstart guide](https://openrouter.ai/docs/quickstart) explains the basics. Free models need no credit; for paid models, add credit and set a spending limit on the key.
+2. Go to **Settings > AI Settings**, select **OpenRouter**, and paste the key.
+3. Choose a model option and save.
+
+= Which OpenRouter model option should I choose? =
+* **Free Models (Auto)** is the default. OpenRouter picks an available free model at random for each request, so results vary, and never a paid one. Free models have low limits: at the time of writing, 20 requests per minute and 50 per day, or 1,000 per day once you have bought at least 10 credits. Large bulk runs can reach these limits.
+* **Auto Model** lets OpenRouter pick the model for each request. It is not free: each request is billed at the price of the model it picks.
+* **Others Model** uses the model ID you enter, free or paid. Copy it from [openrouter.ai/models](https://openrouter.ai/models), which the **Browse Available Models** link opens. An example is `openai/gpt-4o-mini`. Prices are shown there. Endings such as `:free` work; `:batch` models do not.
+
+The plugin never moves you from one option to another.
+
+= Can OpenRouter analyze my images? (Pro) =
+Yes, when the model accepts images. With the two automatic options, OpenRouter looks for a model that does; only some free models qualify, so there may be none available. With **Others Model**, the plugin checks the model ID you enter and warns you if it is text-only. If the model cannot analyze images, you get an error and the image is not sent to it. To generate from text context only, turn off **Send Image to AI**.
+
+= OpenRouter shows an error. What should I do? =
+* **Rejected the API key** — copy the key again from OpenRouter and replace it in the settings.
+* **Not enough credit** — add credit at OpenRouter.
+* **Blocked this request** — check the key's spending limit and permissions, and your guardrails, at OpenRouter.
+* **Model not available** — check the model ID and your OpenRouter privacy settings, which can rule out some providers, or choose another model.
+* **No free model available** — free models come and go. Try again later or choose another option.
+* **Cannot analyze images** — choose a model that accepts images, or turn off **Send Image to AI**.
+* **Rate limit reached** — wait and try again. Free models have low limits per minute and per day.
+* **Took too long or temporarily unavailable** — try again, or choose another model.
+* **Token limit reached** — ask for fewer suggestions, or choose another model.
 
 = What is the difference between free and Pro AI generation? =
 The free version returns 1 AI suggestion per field. The **Pro version** returns up to 10 suggestions per field so you can pick the best one, and it also supports **Image Vision** — sending the actual image file to the AI provider for visual analysis, which produces significantly more accurate and descriptive alt text and captions.
 
 = Does AI generation send my images to a third-party server? =
-In the free version, only text metadata (filename, existing alt text, post title, site name) is sent to the AI provider. In Pro, if you enable **Image Vision**, the image is base64-encoded and included in the API request. All communication is encrypted via HTTPS. No data is stored by this plugin; it is sent directly to your chosen provider (OpenAI, Google, or Anthropic) under their respective privacy policies.
+In the free version, only text metadata (filename, existing alt text, post title, site name) is sent to the AI provider. In Pro, if you enable **Image Vision**, the image is base64-encoded and included in the API request. All communication is encrypted via HTTPS. No data is stored by this plugin; it is sent directly to your chosen provider (OpenAI, Google, Anthropic, or OpenRouter) under their respective privacy policies.
+
+With **OpenRouter**, the prompt, and the image if Image Vision is on, goes to OpenRouter, which may forward it to the company hosting the model that answers. With the two automatic options, that company can change with every request. Each of these companies has its own data policy, and some may keep or train on what you send unless your OpenRouter privacy settings exclude them. Review those settings before sending sensitive media. The plugin also asks OpenRouter what a model supports, for example when you enter a model ID; that request contains only the model ID, not your API key or media. See OpenRouter's [terms](https://openrouter.ai/terms) and [privacy policy](https://openrouter.ai/privacy).
 
 = How are my AI API keys stored? =
 API keys are encrypted before they are saved, using your site's WordPress security keys from `wp-config.php` — no setup is needed. Once saved, a key is never shown again: the settings page shows a hidden placeholder (••••) and lets you replace or remove it. Keys saved by earlier versions are encrypted automatically the next time someone opens the WordPress admin area; you do not need to re-enter them.
@@ -458,10 +493,10 @@ Encryption protects your keys if a copy of the database leaks. It cannot protect
 
 If your WordPress security keys change — for example a security plugin rotates them, you move to a new host with a new `wp-config.php`, or you create a staging copy — saved API keys can no longer be read. AI generation pauses (nothing is sent to the provider) and an admin notice explains how to fix it: re-enter the key, or restore the previous security keys.
 
-**Downgrading:** versions before 2.5.0 cannot read encrypted keys. If you go back to an older version, re-enter your API keys in Settings > AI Settings.
+**Downgrading:** versions before 2.5.0 cannot read encrypted keys. If you go back to an older version, re-enter your API keys in Settings > AI Settings. Versions up to 2.5.0 do not know OpenRouter and use ChatGPT instead, so select another provider before you go back to one of them.
 
 = Do I need to pay for AI generation? =
-The plugin itself does not charge for AI generation. You need an API key from your chosen provider (OpenAI, Google AI Studio, or Anthropic). Each provider has their own pricing — most offer a generous free tier that covers typical media library use. You are billed directly by the provider based on usage.
+The plugin itself does not charge for AI generation. You need an API key from your chosen provider (OpenAI, Google AI Studio, Anthropic, or OpenRouter). Each provider has their own pricing — most offer a generous free tier that covers typical media library use. You are billed directly by the provider based on usage.
 
 = How do I disable WordPress from generating unnecessary thumbnail sizes? =
 Go to **Settings > Image Size Settings**. You will see a list of all registered image sizes — including default WordPress sizes and any added by your theme or plugins. Check the sizes you want to disable and save. WordPress will no longer generate those sizes for new uploads, saving disk space. Already-generated thumbnails are not deleted automatically; use Regenerate Thumbnails or the Rubbish File Finder to clean those up.
@@ -542,6 +577,11 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 ---
 
 == Changelog ==
+= Unreleased =
+* Feature: OpenRouter as a fourth AI provider. Use models from many AI companies with one API key: let OpenRouter pick a free model (default), let it pick any model, or enter a model ID.
+* Change: New installs start with OpenRouter and free models selected. Existing sites keep their provider, keys and models.
+* Fix: Bulk AI Generate no longer sends the previous item's image with a PDF or a missing file.
+
 = 2.5.0 (Dec 01, 2026)=
 * Feature: MCP integration. AI assistants such as Claude can search, review and update your media library through the official MCP Adapter plugin. Requires WordPress 6.9+.
 * Feature: MCP tools for media details and metadata, image previews, EXIF fields, Media Groups, Used Where, duplicates, an EXIF privacy scan, media health, and read-only image sizes and settings.

@@ -114,6 +114,14 @@ Choose your preferred AI service:
 - Cost: Moderate
 - Requires: API key from Anthropic
 
+**OpenRouter**
+- Free Models (Auto), the default: OpenRouter picks an available free model; low limits per minute and per day
+- Auto Model: OpenRouter picks any model; billed at that model's price
+- Others Model: any supported model by its ID, free or paid
+- Strengths: One API key for models from many companies
+- Requires: API key from OpenRouter, and credit for paid models
+- Note: Quality, speed and availability vary by model. Image analysis needs a model that accepts images; otherwise you get an error. OpenRouter may forward requests to the company hosting the model.
+
 #### Send Image to AI (Pro Feature)
 - **What it does**: Send actual image to AI (not just filename)
 - **Benefit**: More accurate content generation
@@ -123,7 +131,7 @@ Choose your preferred AI service:
 - **Tradeoff**: Better quality vs higher cost
 
 #### AI Settings
-- **Provider**: Choose ChatGPT, Gemini, or Claude
+- **Provider**: Choose ChatGPT, Gemini, Claude, or OpenRouter
 - **API Key**: Securely store your API key
 - **Model**: Select specific model (more advanced = higher cost)
 - **Suggestion Count**: 3-10 alternative suggestions (Pro)

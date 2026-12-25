@@ -16,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Generates AI-powered content for media attachment fields.
  *
  * Reads settings from tsmlt_settings, loads the attachment file,
- * and dispatches to the configured AI provider (OpenAI, Gemini, or Claude).
+ * and dispatches to the configured AI provider (OpenAI, Gemini, Claude,
+ * or OpenRouter).
  */
 class AiApi {
 
@@ -97,9 +98,10 @@ class AiApi {
 	 * @var array<string, string>
 	 */
 	public const DEFAULT_MODELS = [
-		'chatgpt' => 'gpt-6-luna',
-		'gemini'  => 'gemini-3.5-flash-lite',
-		'claude'  => 'claude-haiku-5-5',
+		'chatgpt'    => 'gpt-6-luna',
+		'gemini'     => 'gemini-3.5-flash-lite',
+		'claude'     => 'claude-haiku-5-5',
+		'openrouter' => OpenRouterModels::FREE_ROUTER,
 	];
 
 	/**
@@ -377,6 +379,10 @@ class AiApi {
 		// Filename is used in the text context (WP metadata lookup, no file I/O).
 		$file_path = get_attached_file( $attachment_id );
 
+		// Start without an image: the hook sets none for a PDF or missing file,
+		// and an earlier item's image must never be sent with this one.
+		$this->set_image_data( '', '' );
+
 		// Pro plugin loads the file, detects MIME, and calls set_image_data() on this instance.
 		do_action( 'tsmlt_ai_prepare_image', $this, $attachment_id, $settings, $file_path );
 
@@ -448,7 +454,10 @@ class AiApi {
 		$text = $this->dispatch_to_provider( $provider, $prompt, $settings );
 
 		// Parse numbered suggestions.
-		$lines       = array_filter( array_map( 'trim', explode( "\n", $text ) ) );
+		$lines = array_filter( array_map( 'trim', explode( "\n", $text ) ) );
+		if ( 'openrouter' === $provider ) {
+			$lines = self::drop_list_introduction( $lines );
+		}
 		$suggestions = [];
 		foreach ( $lines as $line ) {
 			$clean = preg_replace( '/^\d+[.)]\s*/', '', $line );
@@ -461,6 +470,25 @@ class AiApi {
 		}
 
 		return [ 'suggestions' => $suggestions ];
+	}
+
+	/**
+	 * Drop text before the first numbered line. Some OpenRouter models add a
+	 * sentence such as "Here are 5 suggestions:" despite the instructions.
+	 *
+	 * @param string[] $lines Non-empty reply lines.
+	 *
+	 * @return string[] The lines from the first numbered one, or all of them when none is numbered.
+	 */
+	private static function drop_list_introduction( array $lines ): array {
+		$lines = array_values( $lines );
+		foreach ( $lines as $index => $line ) {
+			if ( preg_match( '/^\d+[.)]\s/', $line ) ) {
+				return array_slice( $lines, $index );
+			}
+		}
+
+		return $lines;
 	}
 
 	/**
@@ -487,7 +515,7 @@ class AiApi {
 	 * An unreadable saved key stops generation here: nothing is sent to the
 	 * provider, and the error says how to recover.
 	 *
-	 * @param string $provider Provider key (chatgpt, gemini, claude).
+	 * @param string $provider Provider key (chatgpt, gemini, claude, openrouter).
 	 *
 	 * @return string API key, or '' when none is configured.
 	 * @throws \Exception When a saved key cannot be decrypted.
@@ -536,7 +564,7 @@ class AiApi {
 	/**
 	 * Send a prompt to the configured provider and return the raw text reply.
 	 *
-	 * @param string $provider Provider key (gemini, claude, chatgpt).
+	 * @param string $provider Provider key (gemini, claude, openrouter, chatgpt).
 	 * @param string $prompt   Complete prompt text.
 	 * @param array  $settings Plugin settings array.
 	 *
@@ -569,6 +597,11 @@ class AiApi {
 				$model = sanitize_text_field( $settings['ai_claude_model'] ?? '' ) ?: self::DEFAULT_MODELS['claude'];
 				$model = self::resolve_retired_model( $model, self::RETIRED_CLAUDE_MODELS );
 				return $this->call_claude( $key, $prompt, $model );
+
+			case 'openrouter':
+				$key   = self::provider_key( 'openrouter' );
+				$model = OpenRouterModels::normalize( $settings['ai_openrouter_model'] ?? '' );
+				return $this->call_openrouter( $key, $prompt, '' === $model ? self::DEFAULT_MODELS['openrouter'] : $model );
 
 			case 'chatgpt':
 			default:
@@ -622,6 +655,10 @@ class AiApi {
 		$settings  = get_option( 'tsmlt_settings', [] );
 		$provider  = $settings['ai_provider'] ?? 'gemini';
 		$file_path = get_attached_file( $attachment_id );
+
+		// Start without an image: Pro's bulk job reuses this instance, and the
+		// hook sets none for a PDF or missing file.
+		$this->set_image_data( '', '' );
 
 		// Pro plugin loads the file, detects MIME, and calls set_image_data().
 		do_action( 'tsmlt_ai_prepare_image', $this, $attachment_id, $settings, $file_path );
@@ -845,6 +882,248 @@ class AiApi {
 		}
 
 		return $text;
+	}
+
+	/**
+	 * Call the OpenRouter Chat Completions API.
+	 *
+	 * Error replies are never shown as received: OpenRouter's messages and
+	 * metadata can quote the submitted prompt.
+	 *
+	 * @param string $key    API key.
+	 * @param string $prompt Text prompt.
+	 * @param string $model  Model ID, e.g. openrouter/free.
+	 *
+	 * @return string Generated text.
+	 * @throws \Exception On configuration, request or API error.
+	 */
+	private function call_openrouter( string $key, string $prompt, string $model ): string {
+		if ( '' === $key ) {
+			throw new \Exception( esc_html__( 'OpenRouter API key is not configured.', 'media-library-tools' ) );
+		}
+
+		$format_error = OpenRouterModels::format_error( $model );
+		if ( '' !== $format_error ) {
+			throw new \Exception( esc_html( $format_error ) );
+		}
+
+		// OpenRouter takes OpenAI's image format, so Pro's OpenAI filter is reused.
+		$content   = (array) apply_filters( 'tsmlt_ai_openai_image_content', [], $this->image_base64, $this->image_mime );
+		$has_image = ! empty( $content );
+		$info      = OpenRouterModels::describe( $model );
+
+		// Without an image, a failed lookup is no reason to stop. With one, it
+		// is: an image is only sent to a model known to accept images.
+		if ( OpenRouterModels::STATUS_UNKNOWN !== $info['status'] || $has_image ) {
+			$status_error = OpenRouterModels::status_error( $info['status'] );
+			if ( '' !== $status_error ) {
+				throw new \Exception( esc_html( $status_error ) );
+			}
+		}
+		if ( $has_image && ! $info['image'] ) {
+			throw new \Exception( esc_html__( 'The selected OpenRouter model cannot analyze images. Choose a model that accepts images, or turn off Send Image to AI in the AI settings.', 'media-library-tools' ) );
+		}
+
+		$content[] = [
+			'type' => 'text',
+			'text' => $prompt,
+		];
+
+		$request = [
+			'model'      => $model,
+			'messages'   => [
+				[
+					'role'    => 'user',
+					'content' => $content,
+				],
+			],
+			// Most OpenRouter models list max_tokens, not max_completion_tokens.
+			'max_tokens' => $info['max_tokens'],
+		];
+		if ( ! empty( $info['reasoning'] ) ) {
+			$request['reasoning'] = $info['reasoning'];
+		}
+
+		$response = wp_remote_post(
+			'https://openrouter.ai/api/v1/chat/completions',
+			[
+				'timeout'     => 60,
+				// Never forward the key and prompt to another address.
+				'redirection' => 0,
+				// The WordPress default would include the site URL.
+				'user-agent'  => 'MediaLibraryTools',
+				'headers'     => [
+					'Authorization' => 'Bearer ' . $key,
+					'Content-Type'  => 'application/json',
+				],
+				'body'        => wp_json_encode( $request ),
+			]
+		);
+
+		if ( is_wp_error( $response ) ) {
+			$timed_out = (bool) preg_match( '/timed? ?out/i', (string) $response->get_error_message() );
+			throw new \Exception( esc_html( self::openrouter_error( $timed_out ? 408 : 0 ) ) );
+		}
+
+		$code   = (int) wp_remote_retrieve_response_code( $response );
+		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
+		$data   = is_array( $data ) ? $data : [];
+		$choice = is_array( $data['choices'][0] ?? null ) ? $data['choices'][0] : [];
+
+		// A failure after the model started arrives as HTTP 200 with an error
+		// in the body, sometimes next to partial text.
+		$error = $data['error'] ?? $choice['error'] ?? null;
+		if ( 200 !== $code || ! empty( $error ) ) {
+			$error      = is_array( $error ) ? $error : [];
+			$error_type = $error['metadata']['error_type'] ?? '';
+			if ( 200 === $code ) {
+				$code = is_numeric( $error['code'] ?? null ) ? (int) $error['code'] : 502;
+			}
+			if ( 404 === $code || 429 === $code ) {
+				throw new \Exception( esc_html( self::openrouter_unavailable( $code, $model, $has_image ) ) );
+			}
+			throw new \Exception( esc_html( self::openrouter_error( $code, is_string( $error_type ) ? $error_type : '' ) ) );
+		}
+
+		$finish = $choice['finish_reason'] ?? '';
+		$text   = $choice['message']['content'] ?? '';
+		$text   = is_string( $text ) ? trim( $text ) : '';
+
+		if ( 'error' === $finish ) {
+			throw new \Exception( esc_html( self::openrouter_error( 502 ) ) );
+		}
+		if ( 'content_filter' === $finish || ! empty( $choice['message']['refusal'] ) ) {
+			throw new \Exception( esc_html( self::openrouter_error( 403, 'refusal' ) ) );
+		}
+		if ( 'length' === $finish ) {
+			throw new \Exception( esc_html( self::openrouter_error( 400, 'max_tokens_exceeded' ) ) );
+		}
+		if ( '' === $text ) {
+			throw new \Exception( esc_html__( 'Empty response from OpenRouter. Try again, or choose another model.', 'media-library-tools' ) );
+		}
+		if ( 'stop' !== $finish ) {
+			throw new \Exception( esc_html__( 'OpenRouter did not confirm that the response is complete. Try again, or choose another model.', 'media-library-tools' ) );
+		}
+
+		if ( $has_image && OpenRouterModels::is_router( $model ) ) {
+			self::assert_router_model_sees_images( OpenRouterModels::normalize( $data['model'] ?? '' ) );
+		}
+
+		return $text;
+	}
+
+	/**
+	 * Refuse a router's answer to an image from a model known to be text-only:
+	 * its text would be a guess, not a description of the image.
+	 *
+	 * @param string $used Normalized ID of the model OpenRouter says it used.
+	 *
+	 * @return void
+	 * @throws \Exception When that model cannot see images.
+	 */
+	private static function assert_router_model_sees_images( string $used ): void {
+		if ( OpenRouterModels::is_router( $used ) || '' !== OpenRouterModels::format_error( $used ) ) {
+			return;
+		}
+
+		$info = OpenRouterModels::describe( $used );
+		if ( OpenRouterModels::STATUS_OK === $info['status'] && ! $info['image'] ) {
+			throw new \Exception( esc_html__( 'OpenRouter picked a model that cannot analyze images, so its answer was not used. Try again, or use Others Model with a model that accepts images.', 'media-library-tools' ) );
+		}
+	}
+
+	/**
+	 * User-facing message when no model is available (404) or a rate limit is
+	 * reached (429), which mean different things in each model mode.
+	 *
+	 * @param int    $code      404 or 429.
+	 * @param string $model     Requested model ID.
+	 * @param bool   $has_image Whether the request contained an image.
+	 *
+	 * @return string Unescaped message.
+	 */
+	private static function openrouter_unavailable( int $code, string $model, bool $has_image ): string {
+		$is_free = OpenRouterModels::FREE_ROUTER === $model || ':free' === substr( $model, -5 );
+
+		if ( 429 === $code ) {
+			return $is_free
+				? __( 'The OpenRouter limit for free models was reached. Free models allow only a few requests per minute and per day. Wait and try again, or choose another model option.', 'media-library-tools' )
+				: self::openrouter_error( 429 );
+		}
+		if ( OpenRouterModels::FREE_ROUTER === $model ) {
+			return $has_image
+				? __( 'No free OpenRouter model that accepts images is available right now. Try again later, use Others Model with a model that accepts images, or turn off Send Image to AI.', 'media-library-tools' )
+				: __( 'No free OpenRouter model is available to your account right now. Try again later, check your OpenRouter privacy settings, or choose another model option.', 'media-library-tools' );
+		}
+		if ( $has_image && OpenRouterModels::is_router( $model ) ) {
+			return __( 'OpenRouter found no model that accepts images for this request. Check the allowed models in your OpenRouter settings, or use Others Model with a model that accepts images.', 'media-library-tools' );
+		}
+
+		return self::openrouter_error( 404 );
+	}
+
+	/**
+	 * User-facing message for an OpenRouter failure.
+	 *
+	 * Built only from the status code and OpenRouter's typed error code.
+	 * Source: https://openrouter.ai/docs/api-reference/errors.
+	 *
+	 * @param int    $code HTTP status, or 0 when OpenRouter was not reached.
+	 * @param string $type OpenRouter `error_type`, when given.
+	 *
+	 * @return string Unescaped message.
+	 */
+	private static function openrouter_error( int $code, string $type = '' ): string {
+		switch ( $type ) {
+			case 'max_tokens_exceeded':
+				return __( 'The OpenRouter model stopped before finishing the response (token limit reached). Try fewer suggestions or a different model.', 'media-library-tools' );
+			case 'token_limit_exceeded':
+				$code = 402;
+				break;
+			case 'context_length_exceeded':
+			case 'string_too_long':
+				$code = 413;
+				break;
+			case 'content_policy_violation':
+			case 'refusal':
+				return __( 'The OpenRouter model or its content filter declined this request. Try another model.', 'media-library-tools' );
+			case 'invalid_image':
+			case 'image_too_small':
+			case 'unsupported_image_format':
+				return __( 'The OpenRouter model could not read this image. It may be damaged, too small or in an unsupported format.', 'media-library-tools' );
+			case 'image_too_large':
+				return __( 'This image is too large for the OpenRouter model. Compress it, or choose another model.', 'media-library-tools' );
+		}
+
+		switch ( $code ) {
+			case 0:
+				return __( 'Could not connect to OpenRouter. Check that your server can reach openrouter.ai, then try again.', 'media-library-tools' );
+			case 401:
+				return __( 'OpenRouter rejected the API key. Check or replace it in Media Library Tools → Settings → AI.', 'media-library-tools' );
+			case 402:
+				return __( 'Your OpenRouter account or API key does not have enough credit for this request. Add credit at OpenRouter, then try again.', 'media-library-tools' );
+			case 403:
+				return __( 'OpenRouter blocked this request. Check the spending limit, permissions and guardrails of your API key at OpenRouter.', 'media-library-tools' );
+			case 404:
+				return __( 'The selected OpenRouter model is not available to your account. Check the model ID and your OpenRouter privacy settings, or choose another model.', 'media-library-tools' );
+			case 408:
+			case 504:
+				return __( 'The OpenRouter model took too long to respond. Try again, or choose a faster model.', 'media-library-tools' );
+			case 413:
+				return __( 'The request is too large for the selected OpenRouter model. Use a smaller image, or choose another model.', 'media-library-tools' );
+			case 429:
+				return __( 'OpenRouter rate limit reached. Wait a moment and try again, or choose another model.', 'media-library-tools' );
+		}
+
+		if ( $code >= 500 ) {
+			return __( 'The selected OpenRouter model is temporarily unavailable. Try again later, or choose another model.', 'media-library-tools' );
+		}
+
+		return sprintf(
+			/* translators: %d: HTTP status code. */
+			__( 'OpenRouter could not process this request (HTTP %d). Try another model.', 'media-library-tools' ),
+			$code
+		);
 	}
 
 	/**

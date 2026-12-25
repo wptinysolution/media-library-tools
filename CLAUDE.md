@@ -30,7 +30,8 @@ app/                           # PHP source (PSR-4: TinySolutions\mlt\)
     Hooks/ActionHooks.php      # WordPress action hooks
     Hooks/FilterHooks.php      # WordPress filter hooks
     Hooks/CronJobHooks.php     # Cron scheduling (dir scan, rubbish scan, thumbnail)
-    AI/AiApi.php               # AI provider integration (ChatGPT, Gemini, Claude)
+    AI/AiApi.php               # AI provider integration (ChatGPT, Gemini, Claude, OpenRouter)
+    AI/OpenRouterModels.php    # OpenRouter free/auto routers, model ID validation and capability lookup
     Installation.php           # Activation/deactivation, DB table creation
   Helpers/Fns.php              # Static helpers, DB shortcuts, rename logic, filesystem
   Modules/

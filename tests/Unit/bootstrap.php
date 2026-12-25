@@ -275,6 +275,23 @@ namespace {
 	}
 
 	/**
+	 * Record a GET request and return the next queued fake response.
+	 *
+	 * @param string $url  Request URL.
+	 * @param array  $args Request arguments.
+	 *
+	 * @return array|WP_Error
+	 */
+	function wp_remote_get( $url, $args = [] ) {
+		$GLOBALS['tsmlt_test_http']['requests'][] = [
+			'url'  => $url,
+			'args' => $args,
+			'body' => null,
+		];
+		return array_shift( $GLOBALS['tsmlt_test_http']['responses'] );
+	}
+
+	/**
 	 * Stub of is_wp_error().
 	 *
 	 * @param mixed $thing Value to check.

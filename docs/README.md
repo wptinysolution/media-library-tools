@@ -136,7 +136,7 @@ This documentation is organized by feature and includes detailed guides for both
 ### General Questions
 
 **Q: Is my data stored on external servers?**
-- A: No. All data stays on your WordPress server. Only AI features (optional) send data to external APIs (ChatGPT, Gemini, Claude).
+- A: No. All data stays on your WordPress server. Only AI features (optional) send data to external APIs (ChatGPT, Gemini, Claude, or OpenRouter, which forwards it to the company hosting the selected model).
 
 **Q: Does this plugin slow down my website?**
 - A: No. All operations run in WordPress admin only. Frontend performance unaffected.

@@ -678,7 +678,7 @@ class Fns {
 
 		// Legacy plaintext API keys awaiting migration are never part of the
 		// general options; AiApi reads keys through Credentials only.
-		unset( $options['ai_chatgpt_key'], $options['ai_gemini_key'], $options['ai_claude_key'] );
+		unset( $options['ai_chatgpt_key'], $options['ai_gemini_key'], $options['ai_claude_key'], $options['ai_openrouter_key'] );
 
 		$options = wp_parse_args( $options, $defaults );
 		// Regenerating thumbnails is not an upload: GPS removal on upload is off.
