@@ -3,7 +3,7 @@ export const FREE_ROUTER = 'openrouter/free';
 export const AUTO_ROUTER = 'openrouter/auto';
 
 /**
- * Stands in for the model while "Others Model" is chosen but no ID is entered.
+ * Stands in for the model while "Others (May Be Paid)" is chosen but no ID is entered.
  * It is not a valid ID, so the server keeps the saved model instead of quietly
  * falling back to the default.
  */

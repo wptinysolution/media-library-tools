@@ -113,7 +113,7 @@ class ModelCatalogueTest extends TestCase {
 		$this->assertStringContainsString( "AUTO_ROUTER = '" . OpenRouterModels::AUTO_ROUTER . "'", $ts );
 		$this->assertSame( OpenRouterModels::FREE_ROUTER, AiApi::DEFAULT_MODELS['openrouter'] );
 		preg_match_all( "/^        label: '([^']+)',$/m", $tsx, $labels );
-		$this->assertSame( [ 'Free Models (Auto)', 'Auto Model', 'Others Model' ], $labels[1] );
+		$this->assertSame( [ 'Free Models', 'Auto Model (Paid)', 'Others (May Be Paid)' ], $labels[1] );
 		$this->assertDoesNotMatchRegularExpression( '/custom model/i', $tsx );
 		// The example ID is only ever a placeholder.
 		$this->assertStringContainsString( 'placeholder="e.g. openai/gpt-4o-mini"', $tsx );

@@ -256,9 +256,9 @@ Gemini 3.5 Flash-Lite (default), Gemini 3.6 Flash, Gemini 3.8 Flash. Gemini 2.5 
 Claude Haiku 5.5 (default), Claude Sonnet 5.5, Claude Opus 5.5, Claude Haiku 4.5, Claude Sonnet 4.6, Claude Opus 4.6
 
 = OpenRouter =
-* **Free Models (Auto)** (default) — OpenRouter picks an available free model for each request
-* **Auto Model** — OpenRouter picks a model for each request; charges may apply
-* **Others Model** — any supported OpenRouter model, free or paid, by its model ID
+* **Free Models** (default) — OpenRouter picks an available free model for each request
+* **Auto Model (Paid)** — OpenRouter picks a model for each request; charges may apply
+* **Others (May Be Paid)** — any supported OpenRouter model, free or paid, by its model ID
 
 **What the AI generates:**
 
@@ -448,7 +448,7 @@ Yes — this is a Pro feature. Enable **Auto Inject Alt Text** in **Settings > R
 Go to **Settings > AI Settings**, select your AI provider (ChatGPT, Google Gemini, Anthropic Claude, or OpenRouter), enter your API key, and choose a model. Then open the **Media Table** or **Media Rename** table and click the **AI** button on any media item. The plugin sends the file metadata (and the image itself in Pro) to the AI and returns SEO-optimized suggestions for title, alt text, caption, description, and filename.
 
 = Which AI providers and models are supported? =
-The plugin supports **ChatGPT** (GPT-6, GPT-5.6, GPT-5.5, GPT-4o, GPT-4.1, and more), **Google Gemini** (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, and the 2.5 models for accounts that already use them), **Anthropic Claude** (Haiku, Sonnet and Opus 5.5, plus Haiku 4.5, Sonnet 4.6 and Opus 4.6), and **OpenRouter** (Free Models (Auto), Auto Model, or any supported model by its ID). You can switch providers and models at any time in Settings. If a ChatGPT, Gemini or Claude model you saved is retired by its provider, the plugin switches to the provider's recommended replacement on the retirement date and the settings page shows the change. The plugin never changes your OpenRouter choice: if a model is unavailable you get an error and choose another yourself.
+The plugin supports **ChatGPT** (GPT-6, GPT-5.6, GPT-5.5, GPT-4o, GPT-4.1, and more), **Google Gemini** (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, and the 2.5 models for accounts that already use them), **Anthropic Claude** (Haiku, Sonnet and Opus 5.5, plus Haiku 4.5, Sonnet 4.6 and Opus 4.6), and **OpenRouter** (Free Models, Auto Model (Paid), or any supported model by its ID). You can switch providers and models at any time in Settings. If a ChatGPT, Gemini or Claude model you saved is retired by its provider, the plugin switches to the provider's recommended replacement on the retirement date and the settings page shows the change. The plugin never changes your OpenRouter choice: if a model is unavailable you get an error and choose another yourself.
 
 = How do I set up OpenRouter? =
 OpenRouter is the selected provider on new installs. Sites that update keep the provider they already use.
@@ -458,14 +458,14 @@ OpenRouter is the selected provider on new installs. Sites that update keep the 
 3. Choose a model option and save.
 
 = Which OpenRouter model option should I choose? =
-* **Free Models (Auto)** is the default. OpenRouter picks an available free model at random for each request, so results vary, and never a paid one. Free models have low limits: at the time of writing, 20 requests per minute and 50 per day, or 1,000 per day once you have bought at least 10 credits. Large bulk runs can reach these limits.
-* **Auto Model** lets OpenRouter pick the model for each request. It is not free: each request is billed at the price of the model it picks.
-* **Others Model** uses the model ID you enter, free or paid. Copy it from [openrouter.ai/models](https://openrouter.ai/models), which the **Browse Available Models** link opens. An example is `openai/gpt-4o-mini`. Prices are shown there. Endings such as `:free` work; `:batch` models do not.
+* **Free Models** is the default. OpenRouter picks an available free model at random for each request, so results vary, and never a paid one. Free models have low limits: at the time of writing, 20 requests per minute and 50 per day, or 1,000 per day once you have bought at least 10 credits. Large bulk runs can reach these limits.
+* **Auto Model (Paid)** lets OpenRouter pick the model for each request. It is not free: each request is billed at the price of the model it picks.
+* **Others (May Be Paid)** uses the model ID you enter, free or paid. Copy it from [openrouter.ai/models](https://openrouter.ai/models), which the **Browse Available Models** link opens. An example is `openai/gpt-4o-mini`. Prices are shown there. Endings such as `:free` work; `:batch` models do not.
 
 The plugin never moves you from one option to another.
 
 = Can OpenRouter analyze my images? (Pro) =
-Yes, when the model accepts images. With the two automatic options, OpenRouter looks for a model that does; only some free models qualify, so there may be none available. With **Others Model**, the plugin checks the model ID you enter and warns you if it is text-only. If the model cannot analyze images, you get an error and the image is not sent to it. To generate from text context only, turn off **Send Image to AI**.
+Yes, when the model accepts images. With **Free Models** and **Auto Model (Paid)**, OpenRouter looks for a model that does; only some free models qualify, so there may be none available. With **Others (May Be Paid)**, the plugin checks the model ID you enter and warns you if it is text-only. If the model cannot analyze images, you get an error and the image is not sent to it. To generate from text context only, turn off **Send Image to AI**.
 
 = OpenRouter shows an error. What should I do? =
 * **Rejected the API key** — copy the key again from OpenRouter and replace it in the settings.
@@ -484,7 +484,7 @@ The free version returns 1 AI suggestion per field. The **Pro version** returns 
 = Does AI generation send my images to a third-party server? =
 In the free version, only text metadata (filename, existing alt text, post title, site name) is sent to the AI provider. In Pro, if you enable **Image Vision**, the image is base64-encoded and included in the API request. All communication is encrypted via HTTPS. No data is stored by this plugin; it is sent directly to your chosen provider (OpenAI, Google, Anthropic, or OpenRouter) under their respective privacy policies.
 
-With **OpenRouter**, the prompt, and the image if Image Vision is on, goes to OpenRouter, which may forward it to the company hosting the model that answers. With the two automatic options, that company can change with every request. Each of these companies has its own data policy, and some may keep or train on what you send unless your OpenRouter privacy settings exclude them. Review those settings before sending sensitive media. The plugin also asks OpenRouter what a model supports, for example when you enter a model ID; that request contains only the model ID, not your API key or media. See OpenRouter's [terms](https://openrouter.ai/terms) and [privacy policy](https://openrouter.ai/privacy).
+With **OpenRouter**, the prompt, and the image if Image Vision is on, goes to OpenRouter, which may forward it to the company hosting the model that answers. With **Free Models** and **Auto Model (Paid)**, that company can change with every request. Each of these companies has its own data policy, and some may keep or train on what you send unless your OpenRouter privacy settings exclude them. Review those settings before sending sensitive media. The plugin also asks OpenRouter what a model supports, for example when you enter a model ID; that request contains only the model ID, not your API key or media. See OpenRouter's [terms](https://openrouter.ai/terms) and [privacy policy](https://openrouter.ai/privacy).
 
 = How are my AI API keys stored? =
 API keys are encrypted before they are saved, using your site's WordPress security keys from `wp-config.php` — no setup is needed. Once saved, a key is never shown again: the settings page shows a hidden placeholder (••••) and lets you replace or remove it. Keys saved by earlier versions are encrypted automatically the next time someone opens the WordPress admin area; you do not need to re-enter them.

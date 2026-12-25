@@ -145,7 +145,7 @@ export interface OptionsState {
     ai_openrouter_key?: string;
     ai_openrouter_key_remove?: boolean;
     ai_openrouter_model?: string;
-    // Last model ID saved with "Others Model"; kept by the server.
+    // Last model ID saved with "Others (May Be Paid)"; kept by the server.
     ai_openrouter_custom_model?: string;
     ai_key_status?: Partial<Record<AiKeyProvider, AiKeyStatus>>;
     ai_language?: string;

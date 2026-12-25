@@ -115,9 +115,9 @@ Choose your preferred AI service:
 - Requires: API key from Anthropic
 
 **OpenRouter**
-- Free Models (Auto), the default: OpenRouter picks an available free model; low limits per minute and per day
-- Auto Model: OpenRouter picks any model; billed at that model's price
-- Others Model: any supported model by its ID, free or paid
+- Free Models, the default: OpenRouter picks an available free model; low limits per minute and per day
+- Auto Model (Paid): OpenRouter picks any model; billed at that model's price
+- Others (May Be Paid): any supported model by its ID, free or paid
 - Strengths: One API key for models from many companies
 - Requires: API key from OpenRouter, and credit for paid models
 - Note: Quality, speed and availability vary by model. Image analysis needs a model that accepts images; otherwise you get an error. OpenRouter may forward requests to the company hosting the model.

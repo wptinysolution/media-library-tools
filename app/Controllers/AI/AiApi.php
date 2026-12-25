@@ -1028,7 +1028,7 @@ class AiApi {
 
 		$info = OpenRouterModels::describe( $used );
 		if ( OpenRouterModels::STATUS_OK === $info['status'] && ! $info['image'] ) {
-			throw new \Exception( esc_html__( 'OpenRouter picked a model that cannot analyze images, so its answer was not used. Try again, or use Others Model with a model that accepts images.', 'media-library-tools' ) );
+			throw new \Exception( esc_html__( 'OpenRouter picked a model that cannot analyze images, so its answer was not used. Try again, or use Others (May Be Paid) with a model that accepts images.', 'media-library-tools' ) );
 		}
 	}
 
@@ -1052,11 +1052,11 @@ class AiApi {
 		}
 		if ( OpenRouterModels::FREE_ROUTER === $model ) {
 			return $has_image
-				? __( 'No free OpenRouter model that accepts images is available right now. Try again later, use Others Model with a model that accepts images, or turn off Send Image to AI.', 'media-library-tools' )
+				? __( 'No free OpenRouter model that accepts images is available right now. Try again later, use Others (May Be Paid) with a model that accepts images, or turn off Send Image to AI.', 'media-library-tools' )
 				: __( 'No free OpenRouter model is available to your account right now. Try again later, check your OpenRouter privacy settings, or choose another model option.', 'media-library-tools' );
 		}
 		if ( $has_image && OpenRouterModels::is_router( $model ) ) {
-			return __( 'OpenRouter found no model that accepts images for this request. Check the allowed models in your OpenRouter settings, or use Others Model with a model that accepts images.', 'media-library-tools' );
+			return __( 'OpenRouter found no model that accepts images for this request. Check the allowed models in your OpenRouter settings, or use Others (May Be Paid) with a model that accepts images.', 'media-library-tools' );
 		}
 
 		return self::openrouter_error( 404 );

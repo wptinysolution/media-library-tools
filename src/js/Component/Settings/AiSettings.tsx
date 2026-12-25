@@ -127,20 +127,20 @@ const MODEL_CHECK_TONES: Record<OpenRouterModelCheck['status'], string> = {
 const OPENROUTER_MODES: { id: OpenRouterMode; label: string; description: string; imageNote?: string }[] = [
     {
         id: 'free',
-        label: 'Free Models (Auto)',
-        description: 'OpenRouter picks an available free model for each request. No model charges. Free models have low limits per minute and per day, can be slow, and may be unavailable at times.',
+        label: 'Free Models',
+        description: 'OpenRouter automatically selects an available free model. No paid model fallback is used.',
         imageNote: 'Only some free models accept images. If none is available, you will see an error and nothing is generated.',
     },
     {
         id: 'auto',
-        label: 'Auto Model',
-        description: 'OpenRouter picks a model for each request. Charges may apply: each request is billed to your OpenRouter account at the price of the model it picks.',
+        label: 'Auto Model (Paid)',
+        description: 'OpenRouter automatically selects a suitable model. Usage may incur charges depending on the selected model.',
         imageNote: 'Not every model accepts images. If OpenRouter finds none that does, you will see an error and nothing is generated.',
     },
     {
         id: 'others',
-        label: 'Others Model',
-        description: 'You choose the model by its OpenRouter model ID. Pricing varies by model.',
+        label: 'Others (May Be Paid)',
+        description: 'Enter any supported OpenRouter model ID. You can use free or paid models depending on your selection.',
     },
 ];
 
