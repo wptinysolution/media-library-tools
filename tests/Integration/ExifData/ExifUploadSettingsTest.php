@@ -139,6 +139,8 @@ class ExifUploadSettingsTest extends WP_Ajax_UnitTestCase {
 	 * Users without manage_options cannot change the settings.
 	 */
 	public function test_non_administrators_cannot_save() {
+		// An installed site: otherwise admin_init saves the new-install defaults.
+		update_option( 'tsmlt_plugin_version', TSMLT_VERSION );
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
 
 		$response = $this->save( array_fill_keys( self::FREE_KEYS, 1 ) );
