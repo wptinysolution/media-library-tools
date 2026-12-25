@@ -167,7 +167,7 @@ This documentation is organized by feature and includes detailed guides for both
 - A: All your data transfers automatically. No setup needed.
 
 **Q: Is there a refund guarantee?**
-- A: Yes. 30-day money-back guarantee on Pro licenses.
+- A: Yes. 14-day money-back guarantee on Pro licenses.
 
 **Q: Can I upgrade/downgrade anytime?**
 - A: Yes. Pro features gracefully degrade if license expires.

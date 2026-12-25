@@ -159,10 +159,10 @@ class SubMenu {
 						<section class="tsmlt-pro-guarantee">
 							<img class="tsmlt-pro-guarantee__image" src="<?php echo esc_url( tsmlt()->get_assets_uri( 'images/pngtree-gold-premium-quality-100-money-back-guaranteed-2.jpg' ) ); ?>" alt="">
 							<h1 class="tsmlt-pro-guarantee__title">
-								30-Days Money Back Guarantee
+								14-Day Money Back Guarantee
 							</h1>
 							<p class="tsmlt-pro-guarantee__text">
-								You are fully protected by our 100% Money Back Guarantee. If during the next 30 days you experience an issue that makes the plugin unusable and we are unable to resolve it, we'll happily consider offering a full refund of your money.
+								You are fully protected by our 100% Money Back Guarantee. If during the next 14 days you experience an issue that makes the plugin unusable and we are unable to resolve it, we'll happily consider offering a full refund of your money.
 								<span class="tsmlt-pro-guarantee__note"> Please note that if you change your mind without any reason and want to seek a refund, it will not be processed in accordance with our policy.</span>
 							</p>
 						</section>

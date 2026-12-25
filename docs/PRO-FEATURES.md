@@ -360,7 +360,7 @@ With duplicate detection and merging:
 - A: No. Pro is additive—all free features still available.
 
 **Q: Is there a refund policy?**
-- A: 30-day money-back guarantee if not satisfied.
+- A: 14-day money-back guarantee if not satisfied.
 
 **Q: How much does AI cost?**
 - A: Depends on AI provider and model. Typically $0.001-0.05 per image. Check provider pricing.
