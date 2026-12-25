@@ -197,11 +197,11 @@ class AiApiProviderTest extends TestCase {
 		return [
 			'truncated'      => [ 200, $this->openai_reply( '1. A tit', 'length' ), 'token limit reached' ],
 			'content filter' => [ 200, $this->openai_reply( null, 'content_filter' ), 'content filter' ],
-			'refusal'        => [ 200, $this->openai_reply( null, 'stop', 'I cannot help' ), 'declined the request: I cannot help' ],
+			'refusal'        => [ 200, $this->openai_reply( null, 'stop', 'I cannot help' ), 'OpenAI declined the request.' ],
 			'null content'   => [ 200, $this->openai_reply( null ), 'Empty response from OpenAI' ],
 			'malformed body' => [ 200, '<html>bad gateway</html>', 'Empty response from OpenAI' ],
-			'unknown model'  => [ 404, [ 'error' => [ 'message' => 'The model `x` does not exist' ] ], 'OpenAI HTTP 404: The model `x` does not exist' ],
-			'rate limit'     => [ 429, [ 'error' => [ 'message' => 'Rate limit reached' ] ], 'OpenAI HTTP 429: Rate limit reached' ],
+			'unknown model'  => [ 404, [ 'error' => [ 'message' => 'The model `x` does not exist' ] ], 'OpenAI model is not available to your account (HTTP 404)' ],
+			'rate limit'     => [ 429, [ 'error' => [ 'message' => 'Rate limit reached' ] ], 'OpenAI rate limit or quota reached (HTTP 429)' ],
 		];
 	}
 
@@ -349,8 +349,8 @@ class AiApiProviderTest extends TestCase {
 				'Empty response from Claude',
 			],
 			'malformed body' => [ 200, 'not json', 'Empty response from Claude' ],
-			'rate limit'     => [ 429, $error( 'rate_limit_error', 'Number of requests has exceeded your rate limit' ), 'Claude HTTP 429: Number of requests' ],
-			'overloaded'     => [ 529, $error( 'overloaded_error', 'Overloaded' ), 'Claude HTTP 529: Overloaded' ],
+			'rate limit'     => [ 429, $error( 'rate_limit_error', 'Number of requests has exceeded your rate limit' ), 'Claude rate limit or quota reached (HTTP 429)' ],
+			'overloaded'     => [ 529, $error( 'overloaded_error', 'Overloaded' ), 'Claude is temporarily unavailable (HTTP 529)' ],
 		];
 	}
 
@@ -491,7 +491,7 @@ class AiApiProviderTest extends TestCase {
 				'Empty response from Gemini',
 			],
 			'malformed body' => [ 200, '<html>', 'Empty response from Gemini' ],
-			'rate limit'     => [ 429, [ 'error' => [ 'message' => 'Resource has been exhausted' ] ], 'Gemini HTTP 429: Resource has been exhausted' ],
+			'rate limit'     => [ 429, [ 'error' => [ 'message' => 'Resource has been exhausted' ] ], 'Gemini rate limit or quota reached (HTTP 429)' ],
 		];
 	}
 

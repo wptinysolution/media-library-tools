@@ -34,6 +34,7 @@ use TinySolutions\mlt\Traits\SingletonTrait;
 use TinySolutions\mlt\Controllers\Admin\Api;
 use TinySolutions\mlt\Controllers\AI\AiApi;
 use TinySolutions\mlt\Controllers\AI\OpenRouterModels;
+use TinySolutions\mlt\Controllers\AI\ProviderErrors;
 
 defined( 'ABSPATH' ) || exit();
 
@@ -462,10 +463,11 @@ class Ajax {
 					'instruction'   => $params['instruction'] ?? '',
 				]
 			);
-			wp_send_json_success( $result );
-		} catch ( \Exception $e ) {
-			wp_send_json_error( [ 'message' => $e->getMessage() ] );
+		} catch ( \Throwable $e ) {
+			wp_send_json_error( [ 'message' => ProviderErrors::from_throwable( $e ) ] );
 		}
+
+		wp_send_json_success( $result );
 	}
 
 	/**

@@ -845,26 +845,22 @@ class AiApi {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			throw new \Exception( esc_html( $response->get_error_message() ) );
+			throw new \Exception( esc_html( ProviderErrors::connection( 'OpenAI', (string) $response->get_error_message() ) ) );
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		if ( 200 !== $code ) {
-			$err_body = json_decode( wp_remote_retrieve_body( $response ), true );
-			$err_msg  = $err_body['error']['message'] ?? '';
-			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped via esc_html().
-			throw new \Exception( esc_html( sprintf( 'OpenAI HTTP %d: %s', $code, $err_msg ?: 'unknown error' ) ) );
+			throw new \Exception( esc_html( ProviderErrors::http( 'OpenAI', $code, (string) wp_remote_retrieve_body( $response ) ) ) );
 		}
 
-		$data    = json_decode( wp_remote_retrieve_body( $response ), true );
-		$choice  = $data['choices'][0] ?? [];
-		$refusal = trim( (string) ( $choice['message']['refusal'] ?? '' ) );
-		$text    = trim( (string) ( $choice['message']['content'] ?? '' ) );
-		$finish  = $choice['finish_reason'] ?? '';
+		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
+		$choice = $data['choices'][0] ?? [];
+		$text   = self::reply_text( $choice['message']['content'] ?? '' );
+		$finish = $choice['finish_reason'] ?? '';
 
-		if ( '' !== $refusal ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped via esc_html().
-			throw new \Exception( esc_html( sprintf( 'OpenAI declined the request: %s', $refusal ) ) );
+		// The refusal text is not shown: the model writes it and can quote the prompt.
+		if ( ! empty( $choice['message']['refusal'] ) ) {
+			throw new \Exception( esc_html__( 'OpenAI declined the request. Try another image, instruction or model.', 'media-library-tools' ) );
 		}
 
 		if ( 'content_filter' === $finish ) {
@@ -1181,28 +1177,25 @@ class AiApi {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			throw new \Exception( esc_html( $response->get_error_message() ) );
+			throw new \Exception( esc_html( ProviderErrors::connection( 'Gemini', (string) $response->get_error_message() ) ) );
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		if ( 200 !== $code ) {
-			$err_body = json_decode( wp_remote_retrieve_body( $response ), true );
-			$err_msg  = $err_body['error']['message'] ?? '';
-			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped via esc_html().
-			throw new \Exception( esc_html( sprintf( 'Gemini HTTP %d: %s', $code, $err_msg ?: 'unknown error' ) ) );
+			throw new \Exception( esc_html( ProviderErrors::http( 'Gemini', $code, (string) wp_remote_retrieve_body( $response ) ) ) );
 		}
 
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 
 		// A blocked prompt returns no candidates, only promptFeedback.
-		$block_reason = (string) ( $data['promptFeedback']['blockReason'] ?? '' );
+		$block_reason = self::gemini_reason( $data['promptFeedback']['blockReason'] ?? '' );
 		if ( '' !== $block_reason ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped via esc_html().
 			throw new \Exception( esc_html( sprintf( 'Gemini blocked the request (%s).', $block_reason ) ) );
 		}
 
 		$candidate = $data['candidates'][0] ?? [];
-		$finish    = (string) ( $candidate['finishReason'] ?? '' );
+		$finish    = self::gemini_reason( $candidate['finishReason'] ?? '' );
 
 		// MAX_TOKENS means a truncated reply; SAFETY, RECITATION and the other
 		// reasons mean content was withheld. Neither may be saved as a result.
@@ -1224,6 +1217,33 @@ class AiApi {
 	}
 
 	/**
+	 * Reply text as a trimmed string, '' when a malformed reply holds no text.
+	 *
+	 * @param mixed $value Value from a decoded reply.
+	 *
+	 * @return string
+	 */
+	private static function reply_text( $value ): string {
+		return is_scalar( $value ) ? trim( (string) $value ) : '';
+	}
+
+	/**
+	 * Gemini's reason code, e.g. SAFETY. Anything that is not such a code is
+	 * reported as UNKNOWN, because the reason is shown to the user.
+	 *
+	 * @param mixed $reason Value from a decoded reply.
+	 *
+	 * @return string '' when no reason was given.
+	 */
+	private static function gemini_reason( $reason ): string {
+		if ( null === $reason || '' === $reason ) {
+			return '';
+		}
+
+		return is_string( $reason ) && preg_match( '/^[A-Z_]{1,40}$/D', $reason ) ? $reason : 'UNKNOWN';
+	}
+
+	/**
 	 * Join the answer text from a Gemini candidate's parts.
 	 *
 	 * A reply can span several text parts, and thinking models may add thought
@@ -1240,7 +1260,7 @@ class AiApi {
 			if ( ! is_array( $part ) || ! empty( $part['thought'] ) || ! isset( $part['text'] ) ) {
 				continue;
 			}
-			$text .= (string) $part['text'];
+			$text .= is_scalar( $part['text'] ) ? (string) $part['text'] : '';
 		}
 
 		return trim( $text );
@@ -1303,19 +1323,16 @@ class AiApi {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			throw new \Exception( esc_html( $response->get_error_message() ) );
+			throw new \Exception( esc_html( ProviderErrors::connection( 'Claude', (string) $response->get_error_message() ) ) );
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		if ( 200 !== $code ) {
-			$err_body = json_decode( wp_remote_retrieve_body( $response ), true );
-			$err_msg  = $err_body['error']['message'] ?? '';
-			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped via esc_html().
-			throw new \Exception( esc_html( sprintf( 'Claude HTTP %d: %s', $code, $err_msg ?: 'unknown error' ) ) );
+			throw new \Exception( esc_html( ProviderErrors::http( 'Claude', $code, (string) wp_remote_retrieve_body( $response ) ) ) );
 		}
 
 		$data        = json_decode( wp_remote_retrieve_body( $response ), true );
-		$stop_reason = (string) ( $data['stop_reason'] ?? '' );
+		$stop_reason = $data['stop_reason'] ?? '';
 
 		if ( 'refusal' === $stop_reason ) {
 			throw new \Exception( esc_html__( 'Claude declined the request.', 'media-library-tools' ) );
@@ -1332,7 +1349,7 @@ class AiApi {
 		$text = '';
 		foreach ( (array) ( $data['content'] ?? [] ) as $block ) {
 			if ( is_array( $block ) && 'text' === ( $block['type'] ?? '' ) ) {
-				$text .= (string) ( $block['text'] ?? '' );
+				$text .= is_scalar( $block['text'] ?? '' ) ? (string) ( $block['text'] ?? '' ) : '';
 			}
 		}
 		$text = trim( $text );
