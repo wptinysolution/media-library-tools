@@ -380,6 +380,14 @@ class UsageClassifier {
 					] : []
 				);
 			}
+			if ( in_array( UsedWhereScanner::GAP_ITEMS_SKIPPED, $gaps, true ) ) {
+				$reasons[] = self::reason(
+					UsedWhereScanner::GAP_ITEMS_SKIPPED,
+					__( 'Some posts or orders could not be scanned', 'media-library-tools' ),
+					__( 'An error stopped the scan of one or more posts or orders, so images used in them may not be detected.', 'media-library-tools' ),
+					__( 'The PHP error log names them. Fix the problem, then run a new scan.', 'media-library-tools' )
+				);
+			}
 			if ( ! $reasons && ! $status['coverage']['verified'] ) {
 				$reasons[] = self::reason(
 					'undetermined',

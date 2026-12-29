@@ -3,7 +3,7 @@ Contributors: tinysolution, mehediihasan
 Tags: rename, duplicate, compress images, csv export import, alt text
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 2.5.1
+Stable tag: 2.5.2
 Requires PHP: 7.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
@@ -571,6 +571,12 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 ---
 
 == Changelog ==
+= 2.5.2 (Dec 29, 2026)=
+* Security: Fixed a PHP object injection vulnerability in the Used Where scan. Text sent with a WooCommerce guest order, or a custom field set by a Contributor, could be turned into a PHP object during a scan. Please update as soon as possible.
+* Security: The Used Where scan never creates PHP objects from stored post meta, page builder data or options.
+* Fix: One post or order that cannot be scanned no longer stops the whole scan. Media without a recorded usage is then listed as Unknown, not Unused.
+* Fix: Usage records are kept when the rescan after saving a post fails.
+
 = 2.5.1 (Dec 25, 2026)=
 * Feature: OpenRouter as a fourth AI provider. Use models from many AI companies with one API key.
 * Feature: Three OpenRouter model options: Free Models (default, `openrouter/free`), Auto Model (Paid), and Others (May Be Paid) for any supported model ID.
@@ -586,5 +592,8 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 [See changelog for all versions.](https://raw.githubusercontent.com/wptinysolution/WP-Changelog/refs/heads/main/media-library-tools.txt)
 
 == Upgrade Notice ==
+= 2.5.2 =
+Security release: fixes a PHP object injection vulnerability in the Used Where scan. Update as soon as possible.
+
 = 2.5.0 =
 AI API keys are now encrypted and migrate automatically. If you later downgrade below 2.5.0, re-enter your API keys.

@@ -79,6 +79,21 @@ unzip -q -o /tmp/mcp-adapter.zip -d /tmp
 MCP_ADAPTER_DIR=/tmp/mcp-adapter vendor/bin/phpunit
 ```
 
+### WooCommerce order (HPOS) tests
+
+`tests/Integration/UsedWhere/UsedWhereHposOrderScanTest.php` places real guest
+orders in WooCommerce's order tables and scans them. It is skipped unless
+`WOOCOMMERCE_DIR` points to a WooCommerce plugin directory; the bootstrap then
+loads WooCommerce, installs its tables in the test database and turns HPOS on.
+Run only this file with it: other tests expect WooCommerce to be absent.
+
+```bash
+WOOCOMMERCE_DIR=/path/to/woocommerce vendor/bin/phpunit --filter UsedWhereHposOrderScanTest
+```
+
+Without WooCommerce, `Unit/UsedWhereDeserializationGuardTest.php` still checks
+that the order and builder code never decodes a value unsafely.
+
 ## Test suites
 
 | File | Covers |
@@ -90,6 +105,10 @@ MCP_ADAPTER_DIR=/tmp/mcp-adapter vendor/bin/phpunit
 | `Integration/Abilities/SearchMediaAbilityTest.php` | `tsmlt/search-media`: registration, permissions, input validation, filters, output allowlist |
 | `Integration/Abilities/GetMediaDetailsAbilityTest.php` | `tsmlt/get-media-details`: registration (once), permissions, ID validation, not-found handling, missing/malformed metadata, output schema, no path/meta/EXIF leaks |
 | `Integration/Abilities/UpdateMediaMetadataAbilityTest.php` | `tsmlt/update-media-metadata`: per-field persistence and isolation, empty-string clearing, unchanged detection, sanitization, slashing, failure handling, input validation, read/edit authorization, output |
+| `Integration/UsedWhere/UsedWhereObjectInjectionTest.php` | Usage scans never create a PHP object from stored post meta, builder data or options, and still find images in every supported format |
+| `Integration/UsedWhere/UsedWhereScanIsolationTest.php` | One post that cannot be scanned never stops the scan or loses usage records, and is reported as a coverage gap |
+| `Integration/UsedWhere/UsedWhereHposOrderScanTest.php` | The same for WooCommerce HPOS orders, including guest order attribution (optional) |
+| `Unit/UsedWhereDeserializationGuardTest.php` | Source check: no unrestricted `unserialize()` where the scanner reads orders, builder data, post meta or options |
 | `Integration/Mcp/McpAdapterTest.php` | Discovery and execution through MCP Adapter 0.7.0 (optional) |
 | `Integration/Mcp/McpScopedServerTest.php` | Dedicated `/media-library-tools/mcp` server: lists only the plugin's tools, refuses unlisted and gateway tools, `manage_options` transport check, default server unchanged (optional) |
 

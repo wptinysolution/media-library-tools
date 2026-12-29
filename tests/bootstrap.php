@@ -44,6 +44,33 @@ function tsmlt_tests_batch_transaction_as_savepoint( $query ) {
 }
 tests_add_filter( 'query', 'tsmlt_tests_batch_transaction_as_savepoint' );
 
+/**
+ * Load the optional WooCommerce plugin (WOOCOMMERCE_DIR), for the tests that
+ * scan real HPOS orders.
+ *
+ * @return void
+ */
+function tsmlt_tests_load_woocommerce() {
+	require rtrim( getenv( 'WOOCOMMERCE_DIR' ), '/\\' ) . '/woocommerce.php';
+}
+
+/**
+ * Install WooCommerce's tables in the test database and store orders in them
+ * (HPOS).
+ *
+ * @return void
+ */
+function tsmlt_tests_install_woocommerce() {
+	WC_Install::install();
+	update_option( 'woocommerce_custom_orders_table_enabled', 'yes' );
+	wc_get_container()->get( Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer::class )->create_database_tables();
+}
+
+if ( getenv( 'WOOCOMMERCE_DIR' ) && file_exists( rtrim( getenv( 'WOOCOMMERCE_DIR' ), '/\\' ) . '/woocommerce.php' ) ) {
+	tests_add_filter( 'muplugins_loaded', 'tsmlt_tests_load_woocommerce', 5 );
+	tests_add_filter( 'setup_theme', 'tsmlt_tests_install_woocommerce' );
+}
+
 tests_add_filter(
 	'muplugins_loaded',
 	static function () use ( $tsmlt_plugin_dir ) {

@@ -249,22 +249,26 @@ class PostRescanMarkerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A rescan that throws still removes its marker.
+	 * A rescan that fails still removes its marker, and its error does not
+	 * reach WP-Cron, where it would stop the other events of the same run.
 	 */
-	public function test_marker_is_removed_when_the_rescan_throws() {
-		list( $post ) = $this->post_with_image();
-		$this->mode   = 'throw';
+	public function test_marker_is_removed_when_the_rescan_fails() {
+		list( $post, $image ) = $this->post_with_image();
+		$this->mode           = 'throw';
+		$log                  = wp_tempnam( 'tsmlt-rescan' );
+		$old_log              = (string) ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restored below.
 		add_filter( 'query', [ $this, 'on_query' ] );
 
-		try {
-			do_action( self::HOOK, $post );
-			$this->fail( 'The rescan was expected to throw.' );
-		} catch ( RuntimeException $e ) {
-			$this->assertSame( 'Rescan failed.', $e->getMessage() );
-		}
+		do_action( self::HOOK, $post );
 
 		remove_filter( 'query', [ $this, 'on_query' ] );
+		ini_set( 'error_log', $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the original.
+		$this->assertStringContainsString( 'usage scan skipped post ' . $post . ' (', file_get_contents( $log ), 'The rescan failed.' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+		wp_delete_file( $log );
 		$this->assertSame( [], self::markers() );
+
+		do_action( self::HOOK, $post );
+		$this->assertContains( $post, array_map( 'intval', array_column( (array) get_post_meta( $image, UsedWhereScanner::META_KEY, true ), 'post_id' ) ), 'The next rescan works.' );
 	}
 
 	/**

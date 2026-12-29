@@ -129,8 +129,15 @@ class UsedWhereScanner {
 	 *   unregistered taxonomy) and rendered product pages cannot be checked.
 	 * - woocommerce_types_not_scanned: product or variation rows exist but the
 	 *   `tsmlt_used_where_scannable_post_types` filter removed the type.
+	 * - items_skipped: a post or order could not be scanned because of an
+	 *   error (logged by log_skipped_item()), so usages in it may be missing.
 	 */
-	const COVERAGE_GAPS = [ 'woocommerce_inactive', 'woocommerce_types_not_scanned' ];
+	const COVERAGE_GAPS = [ 'woocommerce_inactive', 'woocommerce_types_not_scanned', self::GAP_ITEMS_SKIPPED ];
+
+	/**
+	 * Coverage gap: a post or order could not be scanned.
+	 */
+	const GAP_ITEMS_SKIPPED = 'items_skipped';
 
 	/**
 	 * Site-wide usage types — image is owned by the site itself, not by a
@@ -486,6 +493,9 @@ class UsedWhereScanner {
 		if ( in_array( 'woocommerce_types_not_scanned', $gaps, true ) ) {
 			$messages[] = __( 'Usage verification may be incomplete. WooCommerce products or variations were left out of the scan (by the tsmlt_used_where_scannable_post_types filter), so their images may not be detected as used. Do not treat these images as unused or move them to Trash.', 'media-library-tools' );
 		}
+		if ( in_array( self::GAP_ITEMS_SKIPPED, $gaps, true ) ) {
+			$messages[] = __( 'Usage verification may be incomplete. Some posts or orders could not be scanned because of an error, so images used in them may not be detected as used. The PHP error log names them. Fix the problem, then run a new scan.', 'media-library-tools' );
+		}
 		return implode( ' ', $messages );
 	}
 
@@ -560,9 +570,11 @@ class UsedWhereScanner {
 	/**
 	 * Scan a single HPOS order for image references.
 	 *
-	 * Pulls the order's meta from `wp_wc_orders_meta` and feeds each value
-	 * through the same `scan_meta_value_deep` pipeline used for normal post
-	 * meta. Synthesises a minimal WP_Post stub so `record_usage` keeps the
+	 * Pulls the order's meta from `wp_wc_orders_meta`. WooCommerce has already
+	 * decoded every value, and a guest can control some of them (order
+	 * attribution), so a string is always text here: it goes to
+	 * scan_decoded_string() and is never unserialized. Synthesises a
+	 * minimal WP_Post stub so `record_usage` keeps the
 	 * `{post_id, post_title, post_type}` shape every consumer already
 	 * expects — no signature changes ripple through the codebase.
 	 *
@@ -601,7 +613,7 @@ class UsedWhereScanner {
 		foreach ( $order->get_meta_data() as $meta ) {
 			$value = $meta->value;
 			if ( is_string( $value ) ) {
-				$this->scan_meta_value_deep( $value, $stub_post, $attachment_ids );
+				$this->scan_decoded_string( $value, $stub_post, $attachment_ids );
 			} elseif ( is_array( $value ) ) {
 				$this->extract_attachment_ids_from_array( $value, $stub_post, 'meta' );
 			} elseif ( is_numeric( $value ) ) {
@@ -652,7 +664,12 @@ class UsedWhereScanner {
 	 * @param string|null $scan_id         Scan this cron batch belongs to; when given, nothing is saved
 	 *                                     here (the caller saves the batch in its transaction).
 	 *
-	 * @return array{processed: int, total: int, complete: bool}
+	 * A post or order that cannot be scanned is logged and skipped, so it
+	 * never stops the others; what was already found in it is kept, and
+	 * `skipped` counts it, so the caller can record that coverage is
+	 * incomplete.
+	 *
+	 * @return array{processed: int, total: int, complete: bool, skipped: int}
 	 */
 	public function process_batch( int $offset, int $batch_size, bool $detect_sitewide, ?string $scan_id = null ): array {
 		$post_types = $this->get_scannable_post_types();
@@ -691,6 +708,7 @@ class UsedWhereScanner {
 
 		// ── Phase A: post-table posts ────────────────────────────────────────
 		$processed_in_batch = 0;
+		$skipped            = 0;
 		if ( $offset < $post_total ) {
 			$posts = get_posts( [
 				'post_type'      => $post_types,
@@ -702,7 +720,12 @@ class UsedWhereScanner {
 			] );
 
 			foreach ( $posts as $post ) {
-				$this->detect_usage_in_post( $post );
+				try {
+					$this->detect_usage_in_post( $post );
+				} catch ( \Throwable $e ) {
+					self::log_skipped_item( 'post', (int) $post->ID, $e );
+					$skipped++;
+				}
 				$processed_in_batch++;
 			}
 		}
@@ -717,7 +740,12 @@ class UsedWhereScanner {
 			if ( $hpos_offset < $hpos_total ) {
 				$order_ids = $this->get_hpos_order_ids( $hpos_offset, $remaining );
 				foreach ( $order_ids as $order_id ) {
-					$this->detect_usage_in_hpos_order( $order_id );
+					try {
+						$this->detect_usage_in_hpos_order( $order_id );
+					} catch ( \Throwable $e ) {
+						self::log_skipped_item( 'order', $order_id, $e );
+						$skipped++;
+					}
 					$processed_in_batch++;
 				}
 			}
@@ -770,7 +798,32 @@ class UsedWhereScanner {
 			'processed' => $next_offset,
 			'total'     => $total_count,
 			'complete'  => $next_offset >= $total_count,
+			'skipped'   => $skipped,
 		];
+	}
+
+	/**
+	 * Log a post or order the scan could not read. Only its type and ID, the
+	 * error class and where it was thrown are logged: the error message can
+	 * quote stored metadata, which may hold customer data.
+	 *
+	 * @param string     $type  Item type: `post` or `order`.
+	 * @param int        $id    Item ID.
+	 * @param \Throwable $error Error.
+	 *
+	 * @return void
+	 */
+	private static function log_skipped_item( string $type, int $id, \Throwable $error ): void {
+		error_log( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The scan goes on without this item, so this is the only trace of which one it was.
+			sprintf(
+				'Media Library Tools: usage scan skipped %1$s %2$d (%3$s at %4$s:%5$d).',
+				$type,
+				$id,
+				get_class( $error ),
+				basename( $error->getFile() ),
+				$error->getLine()
+			)
+		);
 	}
 
 	/**
@@ -1270,9 +1323,12 @@ class UsedWhereScanner {
 					$this->extract_attachment_ids_from_array( $decoded, $post, $builder_name );
 					continue;
 				}
-				// Try unserialized.
-				$unserialized = maybe_unserialize( $meta_value );
-				if ( is_array( $unserialized ) ) {
+				// get_post_meta() already decoded the value once, and
+				// `brizy_post_uid` can be set by any user who can edit the
+				// post. Only an array saved already serialized is decoded
+				// again, never an object.
+				$unserialized = self::decode_serialized_array( $meta_value );
+				if ( null !== $unserialized ) {
 					$this->extract_attachment_ids_from_array( $unserialized, $post, $builder_name );
 					continue;
 				}
@@ -1603,12 +1659,46 @@ class UsedWhereScanner {
 	}
 
 	/**
-	 * Deeply scan a meta value for attachment IDs and URLs.
+	 * Decode a serialized array without ever creating an object.
 	 *
-	 * Handles serialized PHP arrays, JSON strings, comma-separated IDs,
-	 * and plain URLs. Used for both _prefixed and non-prefixed meta keys.
+	 * Stored values can hold text written by visitors, so classes are always
+	 * disabled: a serialized object inside the array becomes an inert
+	 * `__PHP_Incomplete_Class`, and none of its class's code runs. Anything
+	 * that is not a serialized array (an object, enum or scalar, plain text,
+	 * damaged data) is refused.
 	 *
-	 * @param mixed    $value          Meta value to scan.
+	 * @param mixed $value           Stored value.
+	 * @param bool  $object_as_array Also accept a serialized object, as the
+	 *                               array of its properties (settings some
+	 *                               plugins save as an object).
+	 *
+	 * @return array|null The array, or null when the value is refused.
+	 */
+	private static function decode_serialized_array( $value, bool $object_as_array = false ): ?array {
+		if ( ! is_string( $value ) || ! is_serialized( $value ) ) {
+			return null;
+		}
+		try {
+			$decoded = @unserialize( trim( $value ), [ 'allowed_classes' => false ] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged -- No class is allowed; damaged data is expected and refused below.
+		} catch ( \Throwable $e ) {
+			return null;
+		}
+		if ( $object_as_array && $decoded instanceof \__PHP_Incomplete_Class ) {
+			$decoded = (array) $decoded;
+		}
+		return is_array( $decoded ) ? $decoded : null;
+	}
+
+	/**
+	 * Deeply scan a raw meta value, exactly as stored in the database, for
+	 * attachment IDs and URLs.
+	 *
+	 * Handles serialized PHP arrays, then everything scan_decoded_string()
+	 * does. Used for both _prefixed and non-prefixed meta keys. Only for raw
+	 * values: one that WordPress or WooCommerce has already decoded goes to
+	 * scan_decoded_string().
+	 *
+	 * @param mixed    $value          Raw meta value to scan.
 	 * @param \WP_Post $post           Post object.
 	 * @param array    $attachment_ids Set of known attachment IDs.
 	 *
@@ -1619,14 +1709,34 @@ class UsedWhereScanner {
 			return;
 		}
 
-		// 1. Try unserialized array.
-		$unserialized = maybe_unserialize( $value );
-		if ( is_array( $unserialized ) ) {
+		$unserialized = self::decode_serialized_array( $value );
+		if ( null !== $unserialized ) {
 			$this->extract_attachment_ids_from_array( $unserialized, $post, 'meta' );
 			return;
 		}
 
-		// 2. Try JSON.
+		$this->scan_decoded_string( $value, $post, $attachment_ids );
+	}
+
+	/**
+	 * Scan a text value for attachment IDs and URLs: JSON strings,
+	 * comma-separated IDs, plain URLs and text or HTML holding URLs.
+	 *
+	 * The value is never unserialized, so it is safe for text that is already
+	 * decoded and may come from a visitor.
+	 *
+	 * @param string   $value          Text to scan.
+	 * @param \WP_Post $post           Post object.
+	 * @param array    $attachment_ids Set of known attachment IDs.
+	 *
+	 * @return void
+	 */
+	private function scan_decoded_string( string $value, \WP_Post $post, array $attachment_ids ): void {
+		if ( strlen( $value ) < 2 ) {
+			return;
+		}
+
+		// 1. Try JSON.
 		if ( '{' === $value[0] || '[' === $value[0] ) {
 			$decoded = json_decode( $value, true );
 			if ( is_array( $decoded ) ) {
@@ -1635,7 +1745,7 @@ class UsedWhereScanner {
 			}
 		}
 
-		// 3. Comma-separated IDs (e.g. "123,456,789").
+		// 2. Comma-separated IDs (e.g. "123,456,789").
 		if ( preg_match( '/^\d+(?:,\s*\d+)+$/', $value ) ) {
 			$ids = explode( ',', $value );
 			foreach ( $ids as $id ) {
@@ -1647,9 +1757,9 @@ class UsedWhereScanner {
 			return;
 		}
 
-		// 4. URL or content containing /wp-content/uploads/.
+		// 3. URL or content containing /wp-content/uploads/.
 		if ( strpos( $value, '/wp-content/uploads/' ) !== false ) {
-			// 4a. Try the value as a single direct URL first (plain URL meta fields).
+			// 3a. Try the value as a single direct URL first (plain URL meta fields).
 			// Meta values store full uploads paths verbatim — disable basename
 			// fallback so unrelated entries that share a common filename
 			// (e.g. `audio.mp3`, `logo.png`) can't be pinned onto this post.
@@ -1658,7 +1768,7 @@ class UsedWhereScanner {
 				$this->record_usage( $attachment_id, $post, 'meta' );
 			}
 
-			// 4b. Decode HTML entities so URLs inside encoded attributes
+			// 3b. Decode HTML entities so URLs inside encoded attributes
 			//     (e.g. data-image="&lt;img src=&quot;...&quot;&gt;") are reachable,
 			//     then extract every uploads URL from the blob. Each match must
 			//     end in a known media extension to keep encoded HTML fragments
@@ -2217,36 +2327,90 @@ class UsedWhereScanner {
 	/**
 	 * Scan a single post for image usage on save.
 	 *
-	 * Removes old usage records for this post from affected attachments only,
-	 * then re-detects and records current usages.
+	 * Detects the post's current usages first and only then replaces its old
+	 * records, so a rescan that fails leaves the records as they were. A
+	 * failure is logged and recorded as a coverage gap of the last scan
+	 * (record_skipped_items()), because usages added to the post since then
+	 * may be missing.
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return bool Whether the post's records are up to date (also true when
+	 *              there is nothing to scan); false when the rescan failed.
+	 */
+	public function scan_single_post( int $post_id ): bool {
+		$post = get_post( $post_id );
+		if ( ! $post || 'attachment' === $post->post_type ) {
+			return true;
+		}
+
+		$this->usages_buffer = [];
+		try {
+			// Build the lookup map and detect usages in this post.
+			$this->build_url_lookup_map();
+			$this->detect_usage_in_post( $post );
+			$this->replace_post_usages( $post_id );
+			$saved = true;
+		} catch ( \Throwable $e ) {
+			$saved = false;
+			self::log_skipped_item( 'post', $post_id, $e );
+			// Let the next rescan fetch the rendered page again: what this
+			// one found there was not saved.
+			delete_post_meta( $post_id, '_tsmlt_permalink_fp' );
+			$this->record_skipped_items();
+		} finally {
+			$this->usages_buffer           = [];
+			$this->url_lookup_map          = null;
+			$this->known_attachment_ids    = null;
+			$this->upload_base_url         = null;
+			$this->fallback_attachment_ids = null;
+			$this->featured_image_owners   = null;
+			$this->sitewide_attachment_ids = null;
+		}
+		return $saved;
+	}
+
+	/**
+	 * Replace a post's usage records with the ones in the buffer, on every
+	 * attachment that had or now has one, then set the parent of the
+	 * attachments it uses that have none (the same rules as
+	 * flush_usages_buffer()).
+	 *
+	 * Each attachment's record is replaced in one write, so its old usages
+	 * are never removed without the new ones being saved.
 	 *
 	 * @param int $post_id Post ID.
 	 *
 	 * @return void
+	 *
+	 * @throws \RuntimeException When a record could not be read or written.
 	 */
-	public function scan_single_post( int $post_id ): void {
-		$post = get_post( $post_id );
-		if ( ! $post || 'attachment' === $post->post_type ) {
-			return;
+	private function replace_post_usages( int $post_id ): void {
+		$attachment_ids = array_unique( array_merge( self::attachments_used_by_post( $post_id ), array_keys( $this->usages_buffer ) ) );
+		$failed         = 0;
+
+		foreach ( $attachment_ids as $attachment_id ) {
+			$new_usages = array_values( $this->usages_buffer[ $attachment_id ] ?? [] );
+			$usages     = self::replace_attachment_usages( $attachment_id, $post_id, $new_usages );
+			if ( null === $usages ) {
+				$failed++;
+				continue;
+			}
+			if ( $new_usages && ! (int) get_post_field( 'post_parent', $attachment_id ) ) {
+				$parent_post_id = self::owning_parent_post_id( $usages );
+				if ( $parent_post_id ) {
+					$this->attach_if_unattached( $attachment_id, $parent_post_id );
+				}
+			}
 		}
 
-		$this->remove_post_usages( $post_id );
-
-		// Build the lookup map and detect usages in this post.
-		$this->build_url_lookup_map();
-		$this->usages_buffer = [];
-		$this->detect_usage_in_post( $post );
-		$this->flush_usages_buffer();
-		$this->url_lookup_map = null;
-		$this->known_attachment_ids = null;
-		$this->upload_base_url = null;
-		$this->fallback_attachment_ids = null;
-		$this->featured_image_owners = null;
-		$this->sitewide_attachment_ids = null;
+		if ( $failed ) {
+			throw new \RuntimeException( 'Usage records could not be saved.' );
+		}
 	}
 
 	/**
-	 * Remove old usage records for a specific post from all affected attachments.
+	 * Attachments with a usage record for a post.
 	 *
 	 * Uses a targeted LIKE query to find only attachments that reference this post_id,
 	 * instead of loading ALL usage meta rows.
@@ -2254,53 +2418,93 @@ class UsedWhereScanner {
 	 * WordPress stores arrays via `update_post_meta()` as PHP serialized strings.
 	 * The post_id inside looks like: `s:7:"post_id";i:123;`
 	 *
-	 * Each record is written only over the value read, so a scan batch, its
-	 * cleanup or a page view writing it meanwhile is not overwritten (read
-	 * again, three attempts).
+	 * @param int $post_id Post ID.
 	 *
-	 * @param int $post_id Post ID to remove.
+	 * @return int[] Attachment IDs.
 	 *
-	 * @return void
+	 * @throws \RuntimeException On a database error.
 	 */
-	private function remove_post_usages( int $post_id ): void {
+	private static function attachments_used_by_post( int $post_id ): array {
 		global $wpdb;
 
 		// Match serialized format: s:7:"post_id";i:{ID};
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$affected_rows = $wpdb->get_results(
+		$ids = $wpdb->get_col(
 			$wpdb->prepare(
-				"SELECT meta_id, post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s",
+				"SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s",
 				self::META_KEY,
 				'%' . $wpdb->esc_like( '"post_id";i:' . $post_id . ';' ) . '%'
-			),
-			ARRAY_A
+			)
 		);
+		BatchTransaction::check();
+		return array_map( 'absint', $ids );
+	}
 
-		foreach ( ( $affected_rows ?: [] ) as $found ) {
-			$att_id = absint( $found['post_id'] );
-			$usages = maybe_unserialize( $found['meta_value'] );
-			$row    = [
-				'meta_id' => (int) $found['meta_id'],
-				'raw'     => (string) $found['meta_value'],
-				'usages'  => is_array( $usages ) ? $usages : [],
-			];
-
-			for ( $attempt = 0; $attempt < 3; $attempt++ ) {
-				if ( ! is_array( $row ) ) {
-					break;
-				}
-				$filtered = array_filter(
-					$row['usages'],
-					fn( $item ) => (int) ( $item['post_id'] ?? 0 ) !== $post_id
-				);
-				if ( count( $filtered ) === count( $row['usages'] ) ) {
-					break;
-				}
-				if ( self::write_usage_row( $att_id, $row, array_values( $filtered ) ) ) {
-					break;
-				}
-				$row = self::usage_row( $att_id );
+	/**
+	 * Replace one post's usages in an attachment's record, keeping those of
+	 * every other post. Written only over the value read, so a scan batch,
+	 * its cleanup or a page view writing the record meanwhile is not
+	 * overwritten (read again, three attempts).
+	 *
+	 * @param int   $attachment_id Attachment ID.
+	 * @param int   $post_id       Post ID.
+	 * @param array $new_usages    The post's current usages of the attachment.
+	 *
+	 * @return array|null The attachment's usages now, or null when they could
+	 *                    not be saved (the record is as it was).
+	 */
+	private static function replace_attachment_usages( int $attachment_id, int $post_id, array $new_usages ): ?array {
+		for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+			$row = self::usage_row( $attachment_id );
+			if ( false === $row ) {
+				return null;
 			}
+			$existing = $row ? $row['usages'] : [];
+			$usages   = [];
+			foreach ( $existing as $item ) {
+				if ( (int) ( $item['post_id'] ?? 0 ) !== $post_id ) {
+					$usages[] = $item;
+				}
+			}
+			$usages = array_merge( $usages, $new_usages );
+			// Nothing changed: writing the same value again would look like a conflict.
+			if ( $usages === $existing || self::write_usage_row( $attachment_id, $row, $usages ) ) {
+				return $usages;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Add the `items_skipped` gap to the last scan's coverage record after a
+	 * post rescan failed, so media without a recorded usage is unknown, not
+	 * unused, until a new scan. Does nothing without a coverage record (such
+	 * a scan is not verified anyway). Written only over the status read, so a
+	 * scan batch writing it meanwhile is not overwritten.
+	 *
+	 * @return void
+	 */
+	private function record_skipped_items(): void {
+		try {
+			for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+				$stored = $this->read_scan_status_row();
+				$status = is_string( $stored ) ? maybe_unserialize( $stored ) : null;
+				if ( ! is_array( $status ) || ! isset( $status['coverage_version'] ) ) {
+					return;
+				}
+				$gaps = is_array( $status['coverage_gaps'] ?? null ) ? $status['coverage_gaps'] : [];
+				if ( in_array( self::GAP_ITEMS_SKIPPED, $gaps, true ) ) {
+					return;
+				}
+				$next                  = $status;
+				$next['coverage_gaps'] = array_merge( $gaps, [ self::GAP_ITEMS_SKIPPED ] );
+				if ( $this->claim_status_row( $stored, maybe_serialize( $next ) ) ) {
+					self::status_written( $status, $next );
+					return;
+				}
+			}
+		} catch ( \Throwable $e ) {
+			self::forget_cached_scan_status();
 		}
 	}
 
@@ -2765,11 +2969,12 @@ class UsedWhereScanner {
 			$complete    = (bool) $result['complete'];
 
 			// A batch that runs where the start did not (WooCommerce turned off
-			// meanwhile) adds its gaps to this run's coverage record.
+			// meanwhile), or that skipped a post or order it could not scan,
+			// adds its gaps to this run's coverage record.
 			$coverage = [];
 			if ( isset( $status['coverage_version'] ) ) {
 				$stored                    = is_array( $status['coverage_gaps'] ?? null ) ? $status['coverage_gaps'] : [];
-				$coverage['coverage_gaps'] = array_values( array_unique( array_merge( $stored, $this->coverage_gaps() ) ) );
+				$coverage['coverage_gaps'] = array_values( array_unique( array_merge( $stored, $this->coverage_gaps(), $result['skipped'] ? [ self::GAP_ITEMS_SKIPPED ] : [] ) ) );
 			}
 
 			// After the last posts the scan stays running: the completion
@@ -4250,8 +4455,9 @@ class UsedWhereScanner {
 	 *      contains `/uploads/` OR matches an image-shaped serialized-key
 	 *      pattern. On most sites this drops the row count by 80–95%.
 	 *   2. **Per-row fast skip** — rows whose value isn't a serialized array,
-	 *      serialized object, or upload URL are dropped before `maybe_unserialize`
-	 *      runs; oversized blobs (>100KB, typically backup / cache / log
+	 *      serialized object, or upload URL are dropped before they are decoded
+	 *      (decode_serialized_array(), which never creates an object);
+	 *      oversized blobs (>100KB, typically backup / cache / log
 	 *      dumps) are skipped entirely.
 	 *   3. **Result cache** — the resolved attachment-ID set is stored in a
 	 *      transient keyed on the options-table signature; subsequent scans
@@ -4413,7 +4619,7 @@ class UsedWhereScanner {
 			}
 
 			// ── Layer 2: per-row fast skip ──────────────────────────────────
-			// Bail before maybe_unserialize() on rows that obviously cannot
+			// Bail before decoding rows that obviously cannot
 			// contribute. Saves a function call + regex on rows where the
 			// SQL prefilter matched on a stray `image` substring or an
 			// unrelated `/uploads/` mention (e.g. a help-text URL).
@@ -4439,21 +4645,17 @@ class UsedWhereScanner {
 			}
 			$debug_walked++;
 
-			$decoded = $is_serialized ? maybe_unserialize( $value ) : $value;
+			$decoded = $is_serialized ? self::decode_serialized_array( $value, true ) : null;
 
 			// Plain string option (legacy theme mods, single URL fields).
-			if ( is_string( $decoded ) ) {
-				if ( false !== strpos( $decoded, '/wp-content/uploads/' ) ) {
-					$record( $this->get_attachment_id_by_url( $decoded, false ) );
+			if ( null === $decoded ) {
+				if ( false !== strpos( $value, '/wp-content/uploads/' ) ) {
+					$record( $this->get_attachment_id_by_url( $value, false ) );
 				}
 				continue;
 			}
 
-			if ( ! is_array( $decoded ) && ! is_object( $decoded ) ) {
-				continue;
-			}
-
-			$this->walk_option_for_images( (array) $decoded, $known_ids, 0, $record );
+			$this->walk_option_for_images( $decoded, $known_ids, 0, $record );
 		}
 
 		$this->log_debug( sprintf(

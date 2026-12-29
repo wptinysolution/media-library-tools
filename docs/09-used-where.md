@@ -80,6 +80,7 @@ Images with no recorded usage that the scan results cannot confirm as unused. Cl
 - **Scan coverage was not recorded** — the scan was made by an earlier plugin version; run a new scan.
 - **WooCommerce was inactive during the scan** — product category images and rendered product pages could not be checked; the details show any link found in the database (attached to a product or variation, or set as a term image). Activate WooCommerce and run a new scan.
 - **WooCommerce products were not scanned** — a filter left them out; the details name the post types.
+- **Some posts or orders could not be scanned** — an error stopped the scan of one or more items, or the rescan after saving a post; the scan went on with the others. The PHP error log names each one (type and ID only). Fix the problem and run a new scan.
 - **Uploaded after the scan started** — the scan did not check it; run a new scan.
 - **The exact reason is not known** — the stored data does not say; run a new scan.
 

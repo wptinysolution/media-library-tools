@@ -216,7 +216,7 @@ class UsageScanStatus {
 								'type' => 'string',
 								'enum' => array_merge( UsedWhereScanner::COVERAGE_GAPS, [ self::GAP_NOT_RECORDED ] ),
 							],
-							'description' => 'woocommerce_inactive: WooCommerce was inactive, so product category images and rendered product pages could not be checked. woocommerce_types_not_scanned: products or variations were left out by a filter. not_recorded: no scan yet, or one made by an earlier plugin version; start a new scan.',
+							'description' => 'woocommerce_inactive: WooCommerce was inactive, so product category images and rendered product pages could not be checked. woocommerce_types_not_scanned: products or variations were left out by a filter. items_skipped: some posts or orders could not be scanned because of an error. not_recorded: no scan yet, or one made by an earlier plugin version; start a new scan.',
 						],
 					],
 				],
