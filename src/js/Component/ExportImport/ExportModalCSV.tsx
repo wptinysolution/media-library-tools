@@ -71,7 +71,7 @@ function ExportModalCSV({ isModalOpen, setModalOpen }: ExportModalCSVProps) {
             <div className="absolute inset-0 bg-black/45" onClick={handleBulkModalCancel} />
             <div className="relative bg-white rounded-lg shadow-xl w-full max-w-[650px] mx-4">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-                    <h3 className="text-lg font-semibold text-gray-900 m-0!">Download CSV</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 m-0!">Export Complete</h3>
                     <button type="button" className="p-1 text-gray-400 hover:text-gray-600 cursor-pointer transition-colors" onClick={handleBulkModalCancel}>
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -80,6 +80,14 @@ function ExportModalCSV({ isModalOpen, setModalOpen }: ExportModalCSVProps) {
                 </div>
 
                 <div className="px-6 py-5">
+                    <div className="flex items-center gap-3 mb-5" role="status">
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-green-100">
+                            <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                        </div>
+                        <p className="text-sm text-gray-700 m-0!">{exportImport.fileCount} media files are ready to download.</p>
+                    </div>
                     <h4 className="text-base font-semibold text-gray-900 mt-0! mb-4">What data would you like to export to CSV?</h4>
                     <div className="max-h-75 overflow-y-auto border border-gray-200 rounded-lg p-3 bg-gray-50">
                         {keys.map((key) => {

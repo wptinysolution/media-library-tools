@@ -79,7 +79,11 @@ function ExportButton() {
 
     useEffect(() => {
         if ( isDone ) {
-            const timer = setTimeout(() => setShowComplete(true), 1000);
+            const timer = setTimeout(() => {
+                setShowComplete(true);
+                // Nothing to download when the library is empty.
+                if (useStore.getState().exportImport.fileCount > 0) setModalOpen(true);
+            }, 1000);
             return () => clearTimeout(timer);
         }
         setShowComplete(false);
