@@ -93,6 +93,26 @@ class UsedWhereObjectInjectionTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Class names PHP tried to load.
+	 *
+	 * @var string[]
+	 */
+	private static $loaded = [];
+
+	/**
+	 * Autoloader that records the test's class names and loads nothing.
+	 *
+	 * @param string $name Class name.
+	 *
+	 * @return void
+	 */
+	public static function record_class_lookup( $name ): void {
+		if ( 0 === strpos( $name, 'TsmltMissing' ) ) {
+			self::$loaded[] = $name;
+		}
+	}
+
+	/**
 	 * The safe decoder's result.
 	 *
 	 * @param mixed $value           Value.
@@ -318,6 +338,78 @@ class UsedWhereObjectInjectionTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Serialized data holding an enum of a class that is not loaded.
+	 *
+	 * @return array<string, string[]>
+	 */
+	public function enum_values(): array {
+		$enum = 'E:18:"TsmltMissing:First";';
+		return [
+			'top level'               => [ $enum ],
+			'in an array'             => [ 'a:1:{i:0;' . $enum . '}' ],
+			'deeply nested'           => [ 'a:1:{s:1:"a";a:1:{s:1:"b";a:1:{i:0;' . $enum . '}}}' ],
+			'after an empty array'    => [ 'a:2:{i:0;a:0:{}i:1;' . $enum . '}' ],
+			'zero-padded length'      => [ 'a:1:{i:0;' . str_replace( 'E:', 'E:000', $enum ) . '}' ],
+			'in an object'            => [ 'a:1:{i:0;O:8:"stdClass":1:{s:1:"a";' . $enum . '}}' ],
+			'object with an enum'     => [ 'O:8:"stdClass":1:{s:4:"logo";' . $enum . '}' ],
+			'after text'              => [ 'a:2:{i:0;s:4:";E:1";i:1;' . $enum . '}' ],
+			'after a false length'    => [ 'a:2:{i:0;S:8:";s:99:\22x";i:1;' . $enum . '}' ],
+			'after an escaped string' => [ 'a:2:{i:0;S:1:"\41";i:1;' . $enum . '}' ],
+			'after a huge length'     => [ 'a:2:{i:0;s:99999999999999999999:"";i:1;' . $enum . '}' ],
+		];
+	}
+
+	/**
+	 * An enum is refused before PHP looks for its class: `allowed_classes`
+	 * does not stop that lookup on PHP 8.1+.
+	 *
+	 * @dataProvider enum_values
+	 *
+	 * @param string $value Serialized data.
+	 */
+	public function test_enum_class_is_never_looked_up( string $value ) {
+		self::$loaded = [];
+		spl_autoload_register( [ __CLASS__, 'record_class_lookup' ] );
+		try {
+			$decoded = [ self::decode( $value ), self::decode( $value, true ), self::decode( ' ' . $value . ' ' ) ];
+			$post    = self::factory()->post->create();
+			self::raw_meta( $post, '_probe', $value );
+			add_post_meta( $post, 'brizy_post_uid', wp_slash( $value ) );
+			add_post_meta( $post, '_fl_builder_data', wp_slash( $value ) );
+			$scanned = UsedWhereScanner::instance()->scan_single_post( $post );
+		} finally {
+			spl_autoload_unregister( [ __CLASS__, 'record_class_lookup' ] );
+		}
+		$this->assertSame( [ null, null, null ], $decoded );
+		$this->assertTrue( $scanned );
+		$this->assertSame( [], self::$loaded );
+	}
+
+	/**
+	 * Text that only looks like an enum does not get its array refused.
+	 */
+	public function test_text_resembling_an_enum_is_decoded() {
+		$array = [
+			'css'    => 'a{b:c}E:3:"x:y";',
+			'text'   => ';E:18:"TsmltMissing:One"; é',
+			'nested' => [ 'E:' => [ 1, -2, 1.5, 1.0E+25, INF, -INF, true, null, '' ] ],
+			'src'    => $this->url,
+		];
+		$this->assertSame( $array, self::decode( serialize( $array ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Test value.
+
+		$settings       = new stdClass();
+		$settings->note = ';E:1:"a";';
+		$settings->logo = 7;
+		$this->assertSame( 7, self::decode( serialize( $settings ), true )['logo'] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Test value.
+		$this->assertNull( self::decode( serialize( $settings ) ), 'Objects are for options only.' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Test value.
+
+		$post = self::factory()->post->create();
+		add_post_meta( $post, 'field', $array );
+		$this->assertTrue( UsedWhereScanner::instance()->scan_single_post( $post ) );
+		$this->assertSame( [ 'meta' ], $this->types() );
+	}
+
+	/**
 	 * The decoder returns arrays only.
 	 */
 	public function test_decoder_accepts_arrays_only() {
@@ -333,9 +425,9 @@ class UsedWhereObjectInjectionTest extends WP_UnitTestCase {
 			$this->assertStringContainsString( 'arra', $name, 'Only the arrays are accepted.' );
 			$first = reset( $decoded );
 			$first = is_array( $first ) ? reset( $first ) : $first;
-			$this->assertTrue( $first instanceof __PHP_Incomplete_Class || $first instanceof UnitEnum, $name );
+			$this->assertInstanceOf( __PHP_Incomplete_Class::class, $first, $name );
 		}
-		foreach ( [ 'object', 'valid DateTime', 'damaged DateTime', 'enum', 'unknown enum', 'truncated array', 'huge count', 'false', 'null', 'integer', 'not serialized' ] as $name ) {
+		foreach ( [ 'object', 'valid DateTime', 'damaged DateTime', 'enum', 'enum in an array', 'unknown enum', 'truncated array', 'huge count', 'false', 'null', 'integer', 'not serialized' ] as $name ) {
 			$this->assertNull( self::decode( $this->hostile_values()[ $name ][0] ), $name );
 		}
 		foreach ( [ null, 5, 1.5, true, [], new stdClass(), '' ] as $value ) {

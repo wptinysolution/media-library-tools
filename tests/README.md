@@ -106,6 +106,7 @@ that the order and builder code never decodes a value unsafely.
 | `Integration/Abilities/GetMediaDetailsAbilityTest.php` | `tsmlt/get-media-details`: registration (once), permissions, ID validation, not-found handling, missing/malformed metadata, output schema, no path/meta/EXIF leaks |
 | `Integration/Abilities/UpdateMediaMetadataAbilityTest.php` | `tsmlt/update-media-metadata`: per-field persistence and isolation, empty-string clearing, unchanged detection, sanitization, slashing, failure handling, input validation, read/edit authorization, output |
 | `Integration/UsedWhere/UsedWhereObjectInjectionTest.php` | Usage scans never create a PHP object from stored post meta, builder data or options, and still find images in every supported format |
+| `Integration/UsedWhere/UsedWhereBeaverBuilderTest.php` | Images in Beaver Builder layouts, row and column backgrounds included, are found; objects of other classes are ignored |
 | `Integration/UsedWhere/UsedWhereScanIsolationTest.php` | One post that cannot be scanned never stops the scan or loses usage records, and is reported as a coverage gap |
 | `Integration/UsedWhere/UsedWhereHposOrderScanTest.php` | The same for WooCommerce HPOS orders, including guest order attribution (optional) |
 | `Unit/UsedWhereDeserializationGuardTest.php` | Source check: no unrestricted `unserialize()` where the scanner reads orders, builder data, post meta or options |

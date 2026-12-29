@@ -1429,6 +1429,13 @@ class UsedWhereScanner {
 				}
 			}
 
+			// Beaver Builder stores its rows, columns and modules as stdClass
+			// objects, which WordPress has already decoded. Only their
+			// properties are read; objects of any other class are ignored.
+			if ( 'beaver_builder' === $type && is_object( $value ) && 'stdClass' === get_class( $value ) ) {
+				$value = get_object_vars( $value );
+			}
+
 			if ( is_array( $value ) ) {
 				$this->extract_attachment_ids_from_array( $value, $post, $type, $depth + 1, $in_builder_context );
 			}
@@ -1665,7 +1672,8 @@ class UsedWhereScanner {
 	 * disabled: a serialized object inside the array becomes an inert
 	 * `__PHP_Incomplete_Class`, and none of its class's code runs. Anything
 	 * that is not a serialized array (an object, enum or scalar, plain text,
-	 * damaged data) is refused.
+	 * damaged data) is refused. So is an array holding an enum, before it is
+	 * decoded: PHP looks up an enum's class even when classes are disabled.
 	 *
 	 * @param mixed $value           Stored value.
 	 * @param bool  $object_as_array Also accept a serialized object, as the
@@ -1678,8 +1686,15 @@ class UsedWhereScanner {
 		if ( ! is_string( $value ) || ! is_serialized( $value ) ) {
 			return null;
 		}
+		$value = trim( $value );
+		if ( 0 !== strpos( $value, 'a:' ) && ! ( $object_as_array && 0 === strpos( $value, 'O:' ) ) ) {
+			return null;
+		}
+		if ( self::may_contain_enum( $value ) ) {
+			return null;
+		}
 		try {
-			$decoded = @unserialize( trim( $value ), [ 'allowed_classes' => false ] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged -- No class is allowed; damaged data is expected and refused below.
+			$decoded = @unserialize( $value, [ 'allowed_classes' => false ] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged -- No class is allowed; damaged data is expected and refused below.
 		} catch ( \Throwable $e ) {
 			return null;
 		}
@@ -1687,6 +1702,44 @@ class UsedWhereScanner {
 			$decoded = (array) $decoded;
 		}
 		return is_array( $decoded ) ? $decoded : null;
+	}
+
+	/**
+	 * Whether serialized data may hold an enum, at any depth.
+	 *
+	 * Reads the data token by token and steps over each string by its stored
+	 * length, as PHP does, so text that only looks like an enum (`;E:`) is not
+	 * mistaken for one and cannot hide one. Data with an unknown token counts
+	 * as holding an enum.
+	 *
+	 * @param string $value Serialized data, without surrounding whitespace.
+	 *
+	 * @return bool
+	 */
+	private static function may_contain_enum( string $value ): bool {
+		// Nearly all data: without these two characters there is no enum.
+		if ( false === strpos( $value, 'E:' ) ) {
+			return false;
+		}
+
+		$token  = '/\G(?:s:(\d{1,10}):"|[ai]:-?\d+(?:;|:\{)|N;|b:[01];|d:[-+.\dEINFA]+;|[rR]:\d+;|O:\d+:"[^"]*":\d+:\{|\})/';
+		$length = strlen( $value );
+		$offset = 0;
+		while ( $offset < $length ) {
+			if ( 1 !== preg_match( $token, $value, $match, 0, $offset ) ) {
+				return true;
+			}
+			$offset += strlen( $match[0] );
+			if ( isset( $match[1] ) ) {
+				$offset += (int) $match[1];
+				if ( '";' !== substr( $value, $offset, 2 ) ) {
+					return true;
+				}
+				$offset += 2;
+			}
+		}
+
+		return false;
 	}
 
 	/**
