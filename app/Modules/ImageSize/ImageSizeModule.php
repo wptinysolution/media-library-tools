@@ -133,7 +133,7 @@ class ImageSizeModule {
 	 * @return string[]
 	 */
 	public function managed_sizes(): array {
-		$names = apply_filters( self::MANAGED_FILTER, [] );
+		$names = apply_filters( 'tsmlt_managed_image_sizes', [] );
 		return is_array( $names ) ? array_values( array_filter( $names, 'is_string' ) ) : [];
 	}
 

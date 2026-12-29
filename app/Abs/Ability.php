@@ -116,6 +116,10 @@ abstract class Ability {
 	 * @return void
 	 */
 	public function register(): void {
+		// The Abilities API exists since WordPress 6.9.
+		if ( ! function_exists( 'wp_register_ability' ) ) {
+			return;
+		}
 		wp_register_ability(
 			$this->get_name(),
 			[

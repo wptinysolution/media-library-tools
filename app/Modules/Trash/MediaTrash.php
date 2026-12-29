@@ -328,7 +328,7 @@ class MediaTrash {
 	 */
 	public static function trash_days(): int {
 		$days     = self::empty_trash_days();
-		$filtered = apply_filters( self::DAYS_FILTER, $days );
+		$filtered = apply_filters( 'tsmlt_mcp_trash_days', $days );
 		$filtered = self::whole_number( $filtered );
 		return null === $filtered ? 0 : min( $days, $filtered );
 	}

@@ -400,7 +400,7 @@ class McpServerRegistration {
 		 * @param string[] $extra      Ability names to add. Empty by default.
 		 * @param string[] $free_names The Free abilities, always included.
 		 */
-		$extra = apply_filters( self::TOOLS_FILTER, [], $free_names );
+		$extra = apply_filters( 'tsmlt_mcp_server_abilities', [], $free_names );
 
 		if ( ! is_array( $extra ) ) {
 			_doing_it_wrong(
@@ -460,7 +460,7 @@ class McpServerRegistration {
 		 *
 		 * @param string[] $names Ability names of MCP App views. Empty by default.
 		 */
-		$extra = apply_filters( self::RESOURCES_FILTER, [] );
+		$extra = apply_filters( 'tsmlt_mcp_server_resources', [] );
 
 		if ( ! is_array( $extra ) ) {
 			_doing_it_wrong(
@@ -536,7 +536,8 @@ class McpServerRegistration {
 			return __( 'Skipped a value that is not a valid ability name (namespace/name).', 'media-library-tools' );
 		}
 
-		if ( ! wp_has_ability( $name ) ) {
+		// The Abilities API exists since WordPress 6.9; without it nothing is registered.
+		if ( ! function_exists( 'wp_has_ability' ) || ! function_exists( 'wp_get_ability' ) || ! wp_has_ability( $name ) ) {
 			/* translators: %s: ability name. */
 			return sprintf( __( 'Skipped "%s": no ability is registered with that name.', 'media-library-tools' ), $name );
 		}

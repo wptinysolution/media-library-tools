@@ -25,7 +25,9 @@ export function wrapSpecificFilesInIIFE(targetFiles: string | string[]): Plugin 
     };
 }
 
-export default defineConfig({
+const wordpressLib = path.resolve(__dirname, 'src/js/lib/wordpress');
+
+export default defineConfig(({ command }) => ({
     plugins: [
         react({
             include: '**/*.{jsx,tsx,js,ts}',
@@ -74,8 +76,15 @@ export default defineConfig({
         },
     },
     resolve: {
-        alias: {
-            '@': path.resolve(__dirname, 'src'),
-        },
+        alias: [
+            // Builds load React from WordPress instead of bundling a copy. Keep
+            // in step with the script dependencies in AssetsController.php.
+            ...(command === 'build' ? [
+                { find: /^react$/, replacement: `${wordpressLib}/react.cjs` },
+                { find: /^react-dom(\/client)?$/, replacement: `${wordpressLib}/react-dom.cjs` },
+                { find: /^react\/jsx-runtime$/, replacement: `${wordpressLib}/jsx-runtime.cjs` },
+            ] : []),
+            { find: '@', replacement: path.resolve(__dirname, 'src') },
+        ],
     },
-});
+}));

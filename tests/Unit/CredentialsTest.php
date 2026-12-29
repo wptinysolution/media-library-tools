@@ -864,6 +864,34 @@ class CredentialsTest extends TestCase {
 			public function query() {
 				return 0;
 			}
+
+			/**
+			 * Statements the query builder ran.
+			 *
+			 * @var string[]
+			 */
+			public $statements = [];
+
+			/**
+			 * Record a query builder statement. The builder prepares and
+			 * executes on any connection that is not a real wpdb.
+			 *
+			 * @param string $sql Statement.
+			 * @return self
+			 */
+			public function prepare( $sql ) {
+				$this->statements[] = $sql;
+				return $this;
+			}
+
+			/**
+			 * Pretend to execute a prepared statement.
+			 *
+			 * @return bool
+			 */
+			public function execute() {
+				return true;
+			}
 		};
 		foreach ( [ 'wp_clear_scheduled_hook', 'wp_unschedule_hook', 'delete_post_meta_by_key' ] as $function ) {
 			if ( ! function_exists( $function ) ) {
@@ -875,5 +903,9 @@ class CredentialsTest extends TestCase {
 
 		$this->assertArrayNotHasKey( Credentials::OPTION, $GLOBALS['tsmlt_test_options'] );
 		$this->assertArrayNotHasKey( Credentials::VERSION_OPTION, $GLOBALS['tsmlt_test_options'] );
+		$this->assertSame(
+			[ 'DROP TABLE IF EXISTS wp_tsmlt_unlisted_file', 'DROP TABLE IF EXISTS wp_tsmlt_duplicate_file' ],
+			$GLOBALS['wpdb']->statements
+		);
 	}
 }

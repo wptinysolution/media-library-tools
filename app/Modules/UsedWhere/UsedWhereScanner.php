@@ -2843,7 +2843,7 @@ class UsedWhereScanner {
 		 *
 		 * @param bool $use True on InnoDB; return false for the fallback save.
 		 */
-		return true === apply_filters( self::TRANSACTIONS_FILTER, true );
+		return true === apply_filters( 'tsmlt_used_where_scan_transactions', true );
 	}
 
 	/**

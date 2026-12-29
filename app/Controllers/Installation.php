@@ -160,12 +160,8 @@ class Installation {
 		wp_unschedule_hook( 'tsmlt_used_where_scan_tick' );
 
 		// 2. Tables — drop both feature tables.
-		$tables = [
-			$wpdb->prefix . 'tsmlt_unlisted_file',
-			$wpdb->prefix . 'tsmlt_duplicate_file',
-		];
-		foreach ( $tables as $table ) {
-			$wpdb->query( "DROP TABLE IF EXISTS `{$table}`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching
+		foreach ( [ 'tsmlt_unlisted_file', 'tsmlt_duplicate_file' ] as $table ) {
+			Fns::DB()->delete( $table )->dropIfExists()->execute();
 		}
 
 		// 3. Post meta — wipe all plugin-owned attachment/post meta keys.

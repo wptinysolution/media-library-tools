@@ -196,7 +196,7 @@ class SettingsCatalog {
 		 *
 		 * @param array $pro Setting key => definition (see define()).
 		 */
-		$pro = apply_filters( self::DEFINITIONS_FILTER, [] );
+		$pro = apply_filters( 'tsmlt_mcp_settings_definitions', [] );
 		if ( ! is_array( $pro ) ) {
 			return $definitions;
 		}

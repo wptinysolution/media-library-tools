@@ -20,8 +20,6 @@ Whether you run a blog, WooCommerce store, or content-heavy site, Media Library 
 
 [youtube https://www.youtube.com/watch?v=mpkeZ1-_AFU]
 
----
-
 == Why Media Library Tools? ==
 
 Most WordPress sites accumulate hundreds or thousands of media files over time — poorly named, missing alt text, duplicated across posts, and cluttered with orphaned files that waste disk space. Media Library Tools solves all of this from a single, intuitive admin interface:
@@ -30,8 +28,6 @@ Most WordPress sites accumulate hundreds or thousands of media files over time �
 * **Performance** — Compress images and generate modern WebP/AVIF copies to cut page weight, and delete duplicate images, rubbish files, and unnecessary image sizes to reduce server storage.
 * **Organization** — Group media, track image usage across posts and pages, and filter by any column.
 * **Automation** — Auto-rename on upload, auto-compress new uploads, auto-fill metadata from post titles, and inject missing alt text on the frontend.
-
----
 
 == Free Features ==
 
@@ -46,7 +42,7 @@ Most WordPress sites accumulate hundreds or thousands of media files over time �
 
 = AI Content Generator =
 * Generate SEO-optimized alt text, title, caption, description, and filename for any media file
-* Supports four AI providers: **ChatGPT** (GPT-6, GPT-5.6, GPT-4o, and more), **Google Gemini** (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, and 2.5), **Anthropic Claude** (Haiku, Sonnet and Opus 5.5 and 4.x), and **OpenRouter** (models from many AI companies with one API key)
+* Supports four AI providers: **ChatGPT**, **Google Gemini**, **Anthropic Claude**, and **OpenRouter** (models from many AI companies with one API key)
 * AI considers your site name, tagline, existing metadata, and attached post context for accurate, relevant results
 * Free plan includes 1 AI suggestion per field
 
@@ -125,9 +121,7 @@ Most WordPress sites accumulate hundreds or thousands of media files over time �
 * Converted files are saved alongside the originals — `image.jpg` keeps its place in the media library and `image.webp` is created next to it
 * Your original images are never replaced, and the media library keeps one entry per image
 * Detects what your server can actually produce and disables any format it cannot
-* Uses the image library already installed on your server — ImageMagick where available, otherwise GD
 * See how many images are convertible, how many are done, and how many remain
-* Progress runs on the server, so you can close the window and the job keeps going
 * Delete or regenerate the generated files at any time
 * Free version converts up to 20 images per run
 
@@ -144,7 +138,6 @@ Most WordPress sites accumulate hundreds or thousands of media files over time �
 * Detects empty directories left behind in your WordPress uploads folder after files are deleted or moved
 * View a full list of empty directories with their relative paths
 * Delete directories one at a time or remove all empty directories at once with a single click
-* Prevents confusion from stale folder structures and keeps your uploads directory tidy
 * Accessible from within the Rubbish Files page
 
 = CSV Export =
@@ -152,9 +145,6 @@ Most WordPress sites accumulate hundreds or thousands of media files over time �
 * Select which columns to include before exporting
 
 [Documentation](https://www.wptinysolutions.com/docs/docs/media-library-tools/csv-export/#CSV-Export-Free-version)
-
-
----
 
 == Pro Features ==
 
@@ -193,7 +183,6 @@ All free features, plus:
 
 = Bulk Rename by Product SKU =
 * Rename WooCommerce product images using the product's SKU
-* Ideal for WooCommerce stores managing large product catalogs
 
 = Bulk Rename by Alt Text =
 * Rename media files using their existing alt text as the new filename
@@ -205,7 +194,6 @@ All free features, plus:
 
 = Auto Metadata from Post Title =
 * Automatically set alt text, caption, and description from the attached post title at upload time
-* No manual editing needed for images uploaded directly to a post
 
 = Rename Prefix & Suffix =
 * Prepend and append custom text to every renamed filename
@@ -242,8 +230,6 @@ All free features, plus:
 * Send the actual image to the AI provider for visual analysis — get far more accurate alt text and captions
 * Up to 10 AI suggestions per field to choose from (vs. 1 in the free version)
 
----
-
 == AI Content Generator – Supported Models ==
 
 = ChatGPT =
@@ -268,8 +254,6 @@ Claude Haiku 5.5 (default), Claude Sonnet 5.5, Claude Opus 5.5, Claude Haiku 4.5
 * **Description** — 2 to 4 sentence SEO-optimized description
 * **Filename** — lowercase, hyphenated, maximum 50 characters
 
----
-
 == Media File Rename — SEO Benefits ==
 
 Descriptive, keyword-rich filenames help search engines understand your images, improving rankings in Google Image Search and general web search. Well-named files also make your media library easier to navigate and audit over time.
@@ -280,8 +264,6 @@ Descriptive, keyword-rich filenames help search engines understand your images, 
 2. Back up your database and files before any bulk rename operation
 3. Test renaming a single file before running bulk actions
 4. Clear your site and CDN cache after renaming to prevent broken references
-
----
 
 == Frequently Asked Questions ==
 

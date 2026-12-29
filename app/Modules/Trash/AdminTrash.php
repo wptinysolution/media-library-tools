@@ -55,7 +55,7 @@ class AdminTrash {
 	 */
 	public static function trash_days(): int {
 		$days     = MediaTrash::empty_trash_days();
-		$filtered = apply_filters( self::DAYS_FILTER, $days );
+		$filtered = apply_filters( 'tsmlt_admin_trash_days', $days );
 		if ( ! is_int( $filtered ) && ! ( is_string( $filtered ) && 1 === preg_match( '/^-?\d+$/', trim( $filtered ) ) ) ) {
 			return 0;
 		}

@@ -57,7 +57,8 @@ class AssetsController {
 			[
 				'handle' => 'tsmlt-settings',
 				'src'    => tsmlt()->get_assets_uri( 'js/backend/admin-settings.js' ),
-				'deps'   => [],
+				// The build uses WordPress's React (see vite.config.ts).
+				'deps'   => [ 'react', 'react-dom' ],
 				'footer' => true,
 			],
 		];

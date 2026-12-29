@@ -283,7 +283,6 @@ class UpdateMediaGroup extends Ability {
 				'name'                   => $expected,
 				'parent'                 => (int) $term->parent,
 				'hide_empty'             => false,
-				'exclude'                => [ (int) $term->term_id ],
 				'update_term_meta_cache' => false,
 			]
 		);
@@ -291,7 +290,7 @@ class UpdateMediaGroup extends Ability {
 			return 0;
 		}
 		foreach ( $matches as $match ) {
-			if ( $match instanceof WP_Term && strtolower( $expected ) === strtolower( $match->name ) ) {
+			if ( $match instanceof WP_Term && (int) $match->term_id !== (int) $term->term_id && strtolower( $expected ) === strtolower( $match->name ) ) {
 				return (int) $match->term_id;
 			}
 		}

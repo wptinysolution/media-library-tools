@@ -934,7 +934,7 @@ class McpDocsPage {
 		 * @param string $endpoint Endpoint identifier: "mcp-adapter-default-server" or "media-library-tools".
 		 * @param string $url      The site address it was built from.
 		 */
-		$filtered = apply_filters( self::CLIENT_KEY_FILTER, $key, $endpoint, $url );
+		$filtered = apply_filters( 'tsmlt_mcp_client_server_key', $key, $endpoint, $url );
 		if ( is_string( $filtered ) && 1 === preg_match( self::CLIENT_KEY_PATTERN, $filtered ) ) {
 			return $filtered;
 		}
