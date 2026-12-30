@@ -553,11 +553,14 @@ Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/med
 ---
 
 == Changelog ==
-= 2.5.2 (Dec 29, 2026)=
+= 2.5.2 (Dec 31, 2026)=
 * Security: Fixed a PHP object injection vulnerability in the Used Where scan. Text sent with a WooCommerce guest order, or a custom field set by a Contributor, could be turned into a PHP object during a scan. Please update as soon as possible.
 * Security: The Used Where scan never creates PHP objects from stored post meta, page builder data or options.
+* Security: The Used Where scan refuses serialized data that contains PHP enums.
+* Fix: Images used as Beaver Builder row and column backgrounds are now detected. Run a new scan to update the results.
 * Fix: One post or order that cannot be scanned no longer stops the whole scan. Media without a recorded usage is then listed as Unknown, not Unused.
 * Fix: Usage records are kept when the rescan after saving a post fails.
+* Improvement: A completed CSV export now opens a window with the download button.
 
 = 2.5.1 (Dec 25, 2026)=
 * Feature: OpenRouter as a fourth AI provider. Use models from many AI companies with one API key.
