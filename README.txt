@@ -105,40 +105,29 @@ Most WordPress sites accumulate hundreds or thousands of media files over time �
 
 = Compress Images =
 * Compress JPEG, PNG, and WebP images from a dedicated Compress Images page — no external service or API key required
-* See at a glance how many images your library has, how many are already compressed, and how many remain
-* Choose a compression level and compress everything that is left in one click — progress is shown in real time
+* Compress everything that is left in one click, with real-time progress
 * Three compression presets: **High Quality** (smallest visual change), **Balanced** (recommended), and **Maximum Compression** (largest savings)
-* Uses the image library already installed on your server — ImageMagick where available, otherwise GD
 * Compress or restore an individual image straight from its row in the Media Table
-* Results show the before and after size, the percentage saved, and the total disk space reclaimed
-* Images that are already fully optimised are marked **skipped** rather than reported as failures — a file is never made larger
-* Originals are never overwritten directly: each image is compressed to a temporary file that is validated before it replaces the original
-* Compression runs on the server, so you can close the window and the job keeps going
+* Safe by design: each result is validated before it replaces the original, and a file is never made larger
+* Runs on the server, so you can close the window and the job keeps going
 * Free version compresses up to 20 images per run
 
 = Convert to WebP/AVIF =
 * Generate modern WebP copies of your JPEG and PNG images to cut page weight
-* Converted files are saved alongside the originals — `image.jpg` keeps its place in the media library and `image.webp` is created next to it
-* Your original images are never replaced, and the media library keeps one entry per image
-* Detects what your server can actually produce and disables any format it cannot
-* See how many images are convertible, how many are done, and how many remain
+* Converted files are saved next to the originals, which are never replaced
+* Detects which formats your server can produce
 * Delete or regenerate the generated files at any time
 * Free version converts up to 20 images per run
 
 = Regenerate Thumbnails =
-* Regenerate all registered image thumbnail sizes for every image in your media library in a single click
-* Automatically detects and deletes orphaned thumbnail files for image sizes that are no longer registered — frees disk space without manual cleanup
-* Processes images in batches of 10 to avoid server timeouts on large libraries
-* Real-time progress bar with stats: total images, processed, succeeded, and errors
-* Stop and restart at any time — the progress bar shows stopped, running, or completed state clearly
-* Per-image error log with dismiss support so you can identify and track any failed regenerations
-* After completion, jump directly to the Rubbish File Finder to clean up any remaining orphaned files
+* Regenerate every registered image size for your whole library in a single click
+* Deletes orphaned thumbnail files for image sizes that are no longer registered
+* Processes images in batches of 10 to avoid timeouts, with real-time progress and an error log
+* Stop and restart at any time
 
 = Empty Directories Cleanup =
 * Detects empty directories left behind in your WordPress uploads folder after files are deleted or moved
-* View a full list of empty directories with their relative paths
-* Delete directories one at a time or remove all empty directories at once with a single click
-* Accessible from within the Rubbish Files page
+* Delete directories one at a time or all at once
 
 = CSV Export =
 * Export Selected media items form "media table" library to a CSV file — IDs, slugs, URLs, titles, alt text, captions, descriptions, and custom meta fields
@@ -169,7 +158,6 @@ All free features, plus:
   - Featured images
   - Elementor page builder data
   - Custom post meta fields
-* Keeps your site fully functional after cleanup — no broken image references
 
 = Rubbish File Pro Actions =
 * **Bulk Delete** — delete all selected rubbish files with a single confirmation
@@ -186,7 +174,6 @@ All free features, plus:
 
 = Bulk Rename by Alt Text =
 * Rename media files using their existing alt text as the new filename
-* Keeps filenames and alt text consistent for stronger SEO alignment
 
 = Auto Rename on Upload =
 * Automatically rename uploaded files based on the attached post title
@@ -207,21 +194,19 @@ All free features, plus:
 = Register Custom Image Sizes =
 * Define custom image sizes (width, height, crop) that WordPress generates on every upload
 * Sizes are prefixed with `tsmlt_` to avoid conflicts
-* Reduce storage waste by generating only the sizes your theme actually uses
 
 = Compress Images Pro =
-* **Unlimited compression** — compress your entire media library instead of 20 images per run
-* **Backup Original Images** — keep a pristine copy of every original before it is replaced, stored inside your uploads folder with the same year/month structure
-* **Restore Original Images** — put any original back with one click; restores the full-size image and every backed-up thumbnail
-* **Compress Generated Image Sizes** — also compress thumbnails, medium, large, and any custom registered image size, for substantially larger savings
-* **Custom Compression Quality** — set an exact quality value from 1 to 100 instead of using a preset
-* **Automatic Compression on Upload** — newly uploaded images are compressed automatically, after WordPress has finished generating all image sizes
-* **Compression history** — see each image's original size, current size, percentage saved, engine used, quality, and compression date
-* Backups are never deleted automatically, so a restore stays available for as long as you need it
+* **Unlimited compression** — no 20-image limit per run
+* **Backup Original Images** — keep a copy of every original before it is replaced
+* **Restore Original Images** — put any original and its backed-up thumbnails back with one click
+* **Compress Generated Image Sizes** — also compress thumbnails and all other registered sizes
+* **Custom Compression Quality** — set an exact quality value from 1 to 100
+* **Automatic Compression on Upload** — new uploads are compressed automatically
+* **Compression history** — see sizes, percentage saved, engine, quality, and date for each image
 
 = Convert to WebP/AVIF Pro =
 * **AVIF conversion** — the smallest modern format, typically 20–30% below WebP
-* **Unlimited conversion** — convert your whole library instead of 20 images per run
+* **Unlimited conversion** — no 20-image limit per run
 * **Convert generated image sizes** — also produce thumbnails and custom registered sizes in each format
 * **Custom quality per format** — set WebP and AVIF quality independently
 * **Automatic conversion on upload** — new uploads get their modern copies straight away
@@ -268,34 +253,34 @@ Descriptive, keyword-rich filenames help search engines understand your images, 
 == Frequently Asked Questions ==
 
 = How do I view and manage all my media files in one place? =
-Go to **Media > Media Tools > Media Table**. It lists your entire media library in a paginated table with columns for thumbnail, filename, title, alt text, caption, description, attached post, and file type. You can sort by any column, filter by date, Group, or keyword, and perform bulk actions on selected items.
+Go to **Media > Media Tools > Media Table**. It lists your entire library with thumbnail, filename, title, alt text, caption, description, attached post, and file type. Sort by column, filter by date, Group, or keyword, and run bulk actions on selected items.
 
 = How do I inline-edit a single media item's metadata? =
-In the Media Table, click the **Enable Edit Mode** button on any row. The row expands to show editable fields for title, alt text, caption, and description. Make your changes and save.
+Click **Enable Edit Mode** on any row in the Media Table, edit the title, alt text, caption, or description, and save.
 
 = How do I bulk edit alt text, title, caption, and description for multiple images at once? =
-Select the images in the Media Table, then choose **Bulk Edit** from the Bulk Actions dropdown and click Apply. Enter the new values in the modal; they are applied to all selected items in one save.
+Select the images in the Media Table, choose **Bulk Edit** from the Bulk Actions dropdown, and click Apply. The values you enter are applied to all selected items in one save.
 
 = Can I bulk edit media metadata based on the attached post title? (Pro) =
-Yes. Select images in the Media Table, choose **Bulk Edit by Post Title** from the Bulk Actions dropdown, and click Apply. The plugin fills in alt text, caption, and description from the title of the post or page each image is attached to.
+Yes. Select images in the Media Table, choose **Bulk Edit by Post Title** from the Bulk Actions dropdown, and click Apply. Alt text, caption, and description are filled in from the title of the attached post or page.
 
 = How do I move media files to trash or delete them permanently? =
 Select items in the Media Table, then choose **Move to Trash** or **Delete Permanently** from the Bulk Actions dropdown. Trashed items can be restored at any time before you empty the trash.
 
 = How do I create and assign media Groups? =
-Create Groups under **Media > Groups**. To assign them, either turn on Edit Mode in the Media Table and tick the Groups checkboxes on an individual item, or select several items and choose **Bulk Edit** — the modal lets you pick Groups and decide whether to add to, replace, or remove them. You can also filter the Media Table by Group using the dropdown filter at the top, or assign Groups in bulk through CSV import using the `groups` column. Groups appear as clickable links in the native WordPress Media Library list view as well.
+Create Groups under **Media > Groups**. Assign them to one item in Edit Mode, to several items with **Bulk Edit** (add to, replace, or remove), or through CSV import (Pro) using the `groups` column. You can then filter the Media Table by Group.
 
 = How do I copy a media file URL quickly? =
-Each row in the Media Table has a copy-to-clipboard icon next to the filename. Click it to copy the full file URL.
+Click the copy icon next to the filename in the Media Table.
 
 = How do I rename a WordPress media file for better SEO? =
-Go to **Media > Media Tools > Media Rename**. Files are sorted by ID (newest first). Click into the filename field for any row, type your new SEO-friendly slug (no extension needed), and save. The plugin updates the filename on disk, the database record, all post content references, featured images, and Elementor data automatically.
+Go to **Media > Media Tools > Media Rename**, type a new SEO-friendly name in the filename field (no extension needed), and save. The plugin updates the file on disk, the database record, post content references, featured images, and Elementor data automatically.
 
 = How do I bulk rename multiple media files at once? =
 In the Media Rename table, select the files, then click **Bulk Rename** in the header. Choose a rename strategy — custom name, post title, SKU, or alt text — and confirm.
 
 = Can I rename files based on the attached post title? (Pro) =
-Yes. Select images in the Media Rename table, click **Bulk Rename**, and choose **Rename Based on Attached Post Title**. The plugin reads the title of the post or page each image is attached to and uses it as the new filename. Prefix and suffix settings are applied automatically.
+Yes. Select images in the Media Rename table, click **Bulk Rename**, and choose **Rename Based on Attached Post Title**. Prefix and suffix settings are applied automatically.
 
 = Can I rename files based on WooCommerce product SKU? (Pro) =
 Yes, on WooCommerce sites. In the Bulk Rename modal, choose **Rename Based on Product SKU**. Each image is renamed using the SKU of its attached WooCommerce product.
@@ -304,127 +289,127 @@ Yes, on WooCommerce sites. In the Bulk Rename modal, choose **Rename Based on Pr
 Yes. Choose **Rename Based on Alt Text** in the Bulk Rename modal. The plugin uses each image's current alt text as the new filename.
 
 = Can I add a prefix or suffix to all renamed files? (Pro) =
-Yes. Go to **Settings > Renamer Settings** and enter a prefix and/or suffix. They are added to every filename during any bulk rename operation — whether by post title, SKU, alt text, or CSV import.
+Yes. Set them in **Settings > Renamer Settings**. They are added during every bulk rename — by post title, SKU, alt text, or CSV import.
 
 = Can WordPress automatically rename files when they are uploaded? (Pro) =
-Yes. Enable **Auto Rename on Upload** in **Settings > Renamer Settings**. You can rename uploaded files based on the attached post title or set a global custom rename pattern that applies to every upload.
+Yes. Enable **Auto Rename on Upload** in **Settings > Renamer Settings**, and use either the attached post title or a custom rename pattern for every upload.
 
 = Does renaming a file break existing links or images on my site? =
-No. When you rename a file, the plugin automatically updates the database record, all `<img>` tags in post content, featured image assignments, Elementor page builder data, and custom meta fields. We still recommend testing on a staging site first and clearing your cache after any bulk rename.
+No. The plugin automatically updates the database record, `<img>` tags in post content, featured images, Elementor data, and custom meta fields. We still recommend testing on a staging site first and clearing your cache after any bulk rename.
 
 = How do I compress images in my WordPress media library? =
-Go to **Media > Media Tools > Compress Images**. The page shows how many images your library contains, how many are already compressed, and how many remain. Pick a compression level and click the compress button to process the remaining images. You can also compress a single image using the **Compress image** link on its row in the Media Table.
+Go to **Media > Media Tools > Compress Images**, pick a compression level, and click the compress button to process all remaining images. To compress a single image, use the **Compress image** link on its row in the Media Table.
 
 = Which image formats can be compressed? =
 JPEG, PNG, and WebP. Other file types are ignored and never modified.
 
 = Does compression need an API key or an external service? =
-No. Compression happens entirely on your own server using the image library it already has installed — ImageMagick if available, otherwise GD. Your images are never uploaded anywhere.
+No. Compression happens on your own server using ImageMagick if available, otherwise GD. Your images are never uploaded anywhere.
 
 = What do the compression levels mean? =
-**High Quality** applies the lightest compression with the smallest visual change. **Balanced** is the recommended default and usually saves a significant amount with no visible quality loss. **Maximum Compression** produces the smallest files, and quality loss may be visible on detailed images. Pro users can also set an exact quality value from 1 to 100.
+**High Quality** has the smallest visual change. **Balanced** is the recommended default and usually saves a significant amount with no visible quality loss. **Maximum Compression** produces the smallest files, but quality loss may be visible on detailed images. Pro users can also set an exact quality from 1 to 100.
 
 = Will compression ever make my images larger or corrupt them? =
-No. Every image is compressed to a temporary file first, which is validated as a proper image and compared against the original. If the result is not smaller, it is discarded and the original is kept untouched — the image is marked **skipped**, which is a normal outcome for files that are already optimised, not an error.
+No. Every image is compressed to a temporary file, validated, and compared with the original. If the result is not smaller, the original is kept and the image is marked **skipped** — a normal outcome for files that are already optimised.
 
 = How many images can I compress in the free version? =
-The free version compresses up to 20 images per run. You can run it as many times as you like. Pro removes the limit entirely.
+Up to 20 images per run, and you can run it as many times as you like. Pro removes the limit.
 
 = Can I get my original images back after compressing? (Pro) =
-Yes, if **Backup Original Images** was enabled before the compression ran. Pro stores a pristine copy of each original inside your uploads folder and adds a **Restore original** link to the image's row. Backups are never deleted automatically. If backups were switched off during the run, there is nothing to restore from.
+Yes, if **Backup Original Images** was enabled before the compression ran. Use the **Restore original** link on the image's row. Backups are stored in your uploads folder and never deleted automatically. Without a backup, there is nothing to restore from.
 
 = Does it compress thumbnails and other image sizes too? (Pro) =
-Only when **Compress Generated Image Sizes** is enabled, which is a Pro feature and off by default. With it on, every size WordPress generated is compressed as well — thumbnail, medium, large, and any custom size registered by your theme or plugins — which typically increases total savings considerably.
+Yes, when **Compress Generated Image Sizes** is enabled (off by default). Thumbnail, medium, large, and any custom registered sizes are then compressed as well.
 
 = Can new uploads be compressed automatically? (Pro) =
-Yes. Enable **Automatic Compression on Upload** in **Media Settings > Compress Images**. It is off by default. Compression runs after WordPress has finished generating all image sizes, so thumbnails are never affected, and an upload never fails because of it.
+Yes. Enable **Automatic Compression on Upload** in **Media Settings > Compress Images** (off by default). It runs after WordPress has generated all image sizes, and an upload never fails because of it.
 
 = What happens if my server has neither ImageMagick nor GD? =
-The feature disables itself and explains that no image compression library is available, so nothing is ever modified. This is rare, because WordPress itself needs one of these to create thumbnails.
+The feature disables itself, explains why, and modifies nothing. This is rare, because WordPress itself needs one of these to create thumbnails.
 
 = Do I have to keep the browser open while images compress? =
-No. Compression runs on the server. You can close the window and the job continues; reopening it reattaches to the run in progress.
+No. Compression runs on the server, so the job continues after you close the window. Reopening it shows the run in progress.
 
 = Will compressing images break my site or change image URLs? =
 No. Filenames, URLs, and image dimensions all stay exactly the same — only the file contents are optimised.
 
 = How do I convert my images to WebP or AVIF? =
-Go to **Media > Media Tools > Convert to WebP/AVIF**. Choose the formats you want, then start the conversion. The page shows how many images are convertible, how many are already done, and how many remain.
+Go to **Media > Media Tools > Convert to WebP/AVIF**, choose the formats you want, and start the conversion. The page shows how many images are convertible, done, and remaining.
 
 = Does converting replace my original images? =
-No. Converted files are written alongside the originals — `image.jpg` stays exactly where it is and `image.webp` is created next to it. Your media library keeps one entry per image, and nothing is overwritten.
+No. `image.jpg` stays where it is and `image.webp` is created next to it. Your media library keeps one entry per image.
 
 = What is the difference between Compress and Convert? =
-Compress re-saves an image in its existing format at a smaller file size, replacing the file. Convert leaves the original untouched and generates an extra copy in a modern format. They work well together: compress first, then convert.
+Compress replaces an image with a smaller file in the same format. Convert leaves the original untouched and adds a copy in a modern format. They work well together: compress first, then convert.
 
 = Which is better, WebP or AVIF? =
-AVIF files are usually 20–30% smaller than WebP, but take considerably longer to generate and need a slightly newer browser. WebP is supported almost everywhere. Generating both lets a browser pick whichever it can display.
+AVIF files are usually 20–30% smaller, but take longer to generate and need a slightly newer browser. WebP is supported almost everywhere. You can generate both.
 
 = Why is AVIF greyed out? =
 Either your server's image library was built without AVIF support, or AVIF conversion is a Pro feature on your licence. The page states which of the two applies.
 
 = How do my visitors receive the converted files? =
-Generating the files is the first step. Serving them requires either a plugin or a server rule that offers the modern format when the browser supports it — this feature creates the files, it does not change how your site delivers images.
+This feature creates the files; it does not change how your site delivers images. To serve them, use a plugin or a server rule that offers the modern format when the browser supports it.
 
 = Can I remove the converted files later? =
-Yes. Deleting a conversion removes every generated file for that image and leaves the original untouched. You can also regenerate them after changing formats or quality.
+Yes. Deleting a conversion removes every generated file for that image and leaves the original untouched. You can regenerate them at any time.
 
 = How do I find duplicate images in my WordPress media library? =
-Go to **Media > Media Tools > Duplicates**. Click **Scan for Duplicates**. The plugin compares every media file using MD5 hash fingerprinting — so it finds exact byte-for-byte duplicates regardless of filename. Results are grouped by file, showing how many copies exist, the file size, and the total wasted disk space across the group.
+Go to **Media > Media Tools > Duplicates** and click **Scan for Duplicates**. The plugin compares files by MD5 hash, so it finds exact duplicates regardless of filename. Each group shows the number of copies, file size, and total wasted disk space.
 
 = Can I see where duplicate images are being used before deleting them? =
-Yes. Each duplicate group shows every copy with its filename, file path, and a list of posts and pages where it is currently used — including post type and a direct link to view the post.
+Yes. Every copy is listed with its filename, path, and the posts and pages that use it, with direct links.
 
 = What happens when I merge duplicate images? (Pro) =
-In the duplicate group, click **Merge**, select the copy you want to keep, and confirm. The plugin deletes all other copies and automatically updates every reference to them — in post content, excerpts, featured images, Elementor data, and custom post meta — to point to the kept copy.
+Click **Merge** in the duplicate group, select the copy to keep, and confirm. The other copies are deleted, and references to them in post content, excerpts, featured images, Elementor data, and custom post meta are updated to the kept copy.
 
 = Is merging duplicates reversible? =
-No. Merged (deleted) files are permanently removed from disk and the media library. We strongly recommend reviewing which copy to keep and backing up before running a merge operation.
+No. The other copies are permanently removed from disk and the media library. Check which copy to keep and back up your site before merging.
 
 = What is a rubbish file? =
-A rubbish file is a file that physically exists in your WordPress uploads directory but is not registered in the media library database. These are typically leftover files from deleted plugins, failed uploads, manual FTP operations, theme switches, or old image size variations that WordPress no longer generates.
+A file that exists in your WordPress uploads directory but is not registered in the media library — typically left over from deleted plugins, failed uploads, manual FTP operations, theme switches, or old image sizes.
 
 = How do I scan for rubbish files? =
-Go to **Media > Media Tools > Rubbish Files** and click **Find Rubbish Files**. The directory scan modal opens — select which directories to scan and click Start. The plugin scans in batches via WordPress cron and lists all files not found in the media library database. You can filter results by file type.
+Go to **Media > Media Tools > Rubbish Files**, click **Find Rubbish Files**, select the directories to scan, and click Start. The scan runs in batches via WordPress cron. You can filter the results by file type.
 
 = Is it safe to delete rubbish files? =
-Most rubbish files are safe to delete. However, some themes and plugins store files in the uploads directory that are not registered in the media library — for example, plugin data files, backup exports, or files used by page builders. Always review the list before deleting, and use the **Ignore** feature to mark files you want to keep so they are excluded from future scan results.
+Usually, but not always. Some themes and plugins keep files in the uploads directory without registering them, such as plugin data, backup exports, or page builder files. Always review the list before deleting, and use **Ignore** to exclude files you want to keep from future scans.
 
 = How do I delete or restore rubbish files? (Pro) =
-You can: **Bulk Delete** all selected files at once, **Single Delete** individual files, **Restore to Library** to import an orphaned file back into the WordPress media library with proper thumbnails and metadata generated, or **Ignore** a file to exclude it from future scans.
+Use **Bulk Delete** or **Single Delete** to remove files, **Restore to Library** to import a file back into the media library with thumbnails and metadata, or **Ignore** to exclude it from future scans.
 
 = Can rubbish files be deleted automatically during the scan? (Pro) =
-Yes. In the directory scan modal, enable **Instant delete rubbish file during scan** before starting. Files identified as rubbish are deleted immediately as they are found. Note: this action is irreversible.
+Yes. Enable **Instant delete rubbish file during scan** in the directory scan modal before starting. Files are deleted as soon as they are found, and this is irreversible.
 
 = How do I find out where a specific image is being used on my WordPress site? =
-Go to **Media > Media Tools > Used Where** and click **Scan All Posts**. The plugin scans all your posts, pages, and custom post types in batches, detecting images used in post content, featured images, Elementor data, and custom meta fields. After scanning, click on any image in the results to expand a list of every post it appears in — with post type, usage type, and a direct View link.
+Go to **Media > Media Tools > Used Where** and click **Scan All Posts**. When the scan finishes, click any image to see every post it appears in, with post type, usage type, and a direct View link.
 
 = How do I find unused images that are safe to delete? =
-After running a scan in **Used Where**, click the **Unused** tab. This lists all media files that were not found in any post, page, or custom field during the scan. Verify them manually before deleting.
+Run a scan in **Used Where**, then click the **Unused** tab. It lists all media files that were not found in any post, page, or custom field. Verify them manually before deleting.
 
 = Can I delete unused images in bulk? =
-Yes. On the **Unused** tab, use the **Select all** checkbox or select individual images, then click **Delete N images**. After you confirm the warning, the selected attachments are permanently deleted from the media library and disk.
+Yes. On the **Unused** tab, select the images and click **Delete N images**. After you confirm the warning, they are permanently deleted from the media library and disk.
 
 = What types of image usage does the scanner detect? =
-The scanner detects images used in: post content (via `<img>` tags and URLs), featured images (`_thumbnail_id`), Elementor page builder widget data, and custom post meta fields containing image URLs or IDs. You can also enable **Frontend Tracking** in Settings to passively capture additional usage as real visitors browse your site.
+Images in post content (`<img>` tags and URLs), featured images, Elementor widget data, and custom post meta fields containing image URLs or IDs. You can also enable **Frontend Tracking** in Settings to capture additional usage as visitors browse your site.
 
 = Does the unused image list update in real time? =
-No. It reflects the last completed scan. Click **Re-scan** after publishing content or changing your media library. Posts are scanned in batches of 20, with a live progress bar, to avoid timeouts on large sites.
+No. It reflects the last completed scan. Click **Re-scan** after publishing content or changing your media library.
 
 = Can WordPress automatically fill in alt text when I upload an image? =
-Yes. Go to **Settings > Alt Text Settings** and enable **Use Image Name as Alt Text** or **Custom Text**. When enabled, every newly uploaded image gets alt text from its filename or your custom default text.
+Yes. In **Settings > Alt Text Settings**, enable **Use Image Name as Alt Text** or **Custom Text**. Every newly uploaded image then gets its alt text automatically.
 
 = Can alt text, caption, and description be auto-filled from the attached post title at upload? (Pro) =
-Yes. Enable **Default Alt Text Based on Post Title**, **Default Caption Based on Post Title**, and/or **Default Description Based on Post Title** in the respective Settings sections. When you upload an image directly inside a post or page, the plugin fills those fields from the post title.
+Yes. Enable **Default Alt Text Based on Post Title**, and the matching caption and description options, in Settings. Images uploaded directly inside a post or page then take those fields from the post title.
 
 = Can missing alt text be automatically injected on the frontend without editing every image? (Pro) =
-Yes. Enable **Auto Inject Alt Text** in **Settings > Renamer Settings**. When WordPress renders image tags on the frontend, the plugin fills in any missing `alt` attribute using a priority fallback: post title → filename → custom default text. This improves SEO and WCAG 2.1 accessibility without changing individual media records.
+Yes. Enable **Auto Inject Alt Text** in **Settings > Renamer Settings**. Missing `alt` attributes are filled in when the page renders, in this order: post title → filename → custom default text. Your media records are not changed.
 
 = How does the AI content generator work? =
-Go to **Settings > AI Settings**, select your AI provider (ChatGPT, Google Gemini, Anthropic Claude, or OpenRouter), enter your API key, and choose a model. Then open the **Media Table** or **Media Rename** table and click the **AI** button on any media item. The plugin sends the file metadata (and the image itself in Pro) to the AI and returns SEO-optimized suggestions for title, alt text, caption, description, and filename.
+In **Settings > AI Settings**, select a provider, enter your API key, and choose a model. Then click the **AI** button on any item in the **Media Table** or **Media Rename** table. The plugin sends the file metadata (and the image itself in Pro) to the AI and returns suggestions for title, alt text, caption, description, and filename.
 
 = Which AI providers and models are supported? =
-The plugin supports **ChatGPT** (GPT-6, GPT-5.6, GPT-5.5, GPT-4o, GPT-4.1, and more), **Google Gemini** (3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, and the 2.5 models for accounts that already use them), **Anthropic Claude** (Haiku, Sonnet and Opus 5.5, plus Haiku 4.5, Sonnet 4.6 and Opus 4.6), and **OpenRouter** (Free Models, Auto Model (Paid), or any supported model by its ID). You can switch providers and models at any time in Settings. If a ChatGPT, Gemini or Claude model you saved is retired by its provider, the plugin switches to the provider's recommended replacement on the retirement date and the settings page shows the change. The plugin never changes your OpenRouter choice: if a model is unavailable you get an error and choose another yourself.
+**ChatGPT**, **Google Gemini**, **Anthropic Claude**, and **OpenRouter**. The models are listed under "Supported Models" in the plugin description, and you can switch at any time in Settings. If a ChatGPT, Gemini or Claude model you saved is retired, the plugin switches to the provider's recommended replacement and the settings page shows the change. Your OpenRouter choice is never changed: if a model is unavailable, you get an error and choose another yourself.
 
 = How do I set up OpenRouter? =
 OpenRouter is the selected provider on new installs. Sites that update keep the provider they already use.
@@ -455,7 +440,7 @@ Yes, when the model accepts images. With **Free Models** and **Auto Model (Paid)
 * **Token limit reached** — ask for fewer suggestions, or choose another model.
 
 = What is the difference between free and Pro AI generation? =
-The free version returns 1 AI suggestion per field. The **Pro version** returns up to 10 suggestions per field and supports **Image Vision**, which sends the image itself to the AI provider for more accurate and descriptive alt text and captions.
+The free version returns 1 suggestion per field. **Pro** returns up to 10 and supports **Image Vision**, which sends the image itself to the AI provider for more accurate alt text and captions.
 
 = Does AI generation send my images to a third-party server? =
 In the free version, only text metadata (filename, existing alt text, post title, site name) is sent to the AI provider. In Pro, if you enable **Image Vision**, the image is base64-encoded and included in the API request. All communication is encrypted via HTTPS. No data is stored by this plugin; it is sent directly to your chosen provider (OpenAI, Google, Anthropic, or OpenRouter) under their respective privacy policies.
@@ -472,22 +457,22 @@ If your WordPress security keys change — for example a security plugin rotates
 **Downgrading:** versions before 2.5.0 cannot read encrypted keys. If you go back to an older version, re-enter your API keys in Settings > AI Settings. Versions up to 2.5.0 do not know OpenRouter and use ChatGPT instead, so select another provider before you go back to one of them.
 
 = Do I need to pay for AI generation? =
-The plugin itself does not charge for AI generation. You need an API key from your chosen provider (OpenAI, Google AI Studio, Anthropic, or OpenRouter). Each provider has their own pricing — most offer a generous free tier that covers typical media library use. You are billed directly by the provider based on usage.
+The plugin does not charge for AI generation. You need an API key from your chosen provider, which bills you directly based on usage. Pricing and free tiers differ between providers.
 
 = How do I disable WordPress from generating unnecessary thumbnail sizes? =
-Go to **Settings > Image Size Settings**. It lists all registered image sizes, including those added by your theme or plugins. Check the sizes you want to disable and save. WordPress will no longer generate those sizes for new uploads. Already-generated thumbnails are not deleted automatically; use Regenerate Thumbnails or the Rubbish File Finder to clean those up.
+Go to **Settings > Image Size Settings**, check the sizes you want to disable, and save. This includes sizes added by your theme or plugins. Existing thumbnails are not deleted automatically; use Regenerate Thumbnails or the Rubbish File Finder to clean those up.
 
 = How do I register new custom image sizes? (Pro) =
-Go to **Settings > Image Size Settings** and scroll to the **Register Custom Image Sizes** section. Click **Add New Size**, enter a name, width, height, and choose whether to crop. Save your settings. WordPress will generate this size for every new upload. You can edit or delete custom sizes at any time.
+Go to **Settings > Image Size Settings > Register Custom Image Sizes**, click **Add New Size**, enter a name, width, height, and crop option, and save. WordPress generates this size for every new upload.
 
 = How do I export my media library metadata to CSV? =
 Go to **Media > Media Tools > CSV Export**. Choose which columns to include (ID, slug, URL, title, alt text, caption, description, and custom meta fields) and click Export. The plugin processes your entire library in batches and downloads a CSV file you can open in Excel, Google Sheets, or any spreadsheet application.
 
 = How do I bulk-update media metadata using a CSV file? (Pro) =
-Go to **Media > Media Tools > CSV Import**, upload your CSV file, and click Import. The plugin matches rows by ID or slug and updates each media record. Supported columns include `rename_to`, `title`, `alt_text`, `caption`, `description`, `post_parent`, `menu_order`, `groups`, and custom meta fields using the `custom_meta:_key` format. The `rename_to` column renames files. The `groups` column accepts comma-separated group names and creates any that do not exist yet. Empty cells leave the existing value unchanged.
+Go to **Media > Media Tools > CSV Import**, upload your CSV file, and click Import. Rows are matched by ID or slug. Supported columns include `rename_to`, `title`, `alt_text`, `caption`, `description`, `post_parent`, `menu_order`, `groups`, and `custom_meta:_key`. The `groups` column accepts comma-separated names and creates missing groups. Empty cells leave the existing value unchanged.
 
 = Does the plugin allow SVG file uploads in WordPress? =
-Yes. Every SVG file is sanitized on upload to remove XSS vulnerabilities, remote references, and embedded scripts. Proper width and height metadata is generated automatically. The maximum allowed SVG file size is 500KB by default (adjustable via the `tsmlt_upload_max_svg_file_size` filter).
+Yes. Every SVG is sanitized on upload to remove XSS vulnerabilities, remote references, and embedded scripts. The maximum file size is 500KB by default (adjustable via the `tsmlt_upload_max_svg_file_size` filter).
 
 = How do I add a download button for a media file in my content? =
 Use the `[tsmlt_download_button]` shortcode anywhere in your posts, pages, or widgets:
@@ -496,31 +481,31 @@ Use the `[tsmlt_download_button]` shortcode anywhere in your posts, pages, or wi
 The button forces a browser download prompt and works with images, PDFs, audio, video, archives, and documents.
 
 = How do I regenerate all image thumbnail sizes in WordPress? =
-Go to **Media > Media Tools > Regenerate Thumbs** and click **Start Regenerating**. Every registered size is regenerated in batches of 10 images, and a progress bar shows total, processed, succeeded, and failed images. Do this after changing image sizes, switching themes, or installing a page builder.
+Go to **Media > Media Tools > Regenerate Thumbs** and click **Start Regenerating**. Do this after changing image sizes, switching themes, or installing a page builder.
 
 = Does regenerating thumbnails delete old unused thumbnail files? =
-Yes. Regenerating also deletes orphaned thumbnail files: size variants on disk that are no longer registered as image sizes. Afterwards, you can click **Check Rubbish Files** to scan for any remaining orphaned files.
+Yes. It deletes size variants on disk that are no longer registered as image sizes. Afterwards, click **Check Rubbish Files** to scan for any remaining orphaned files.
 
 = Can I stop the thumbnail regeneration partway through? =
-Yes. Click the **Stop** button at any time. The progress bar turns amber and shows how many images were processed. You can then click **Restart from Beginning** to start over, or **Check Rubbish Files** to clean up orphaned files.
+Yes. Click **Stop** at any time. You can then click **Restart from Beginning** to start over.
 
 = What should I do if some images fail during thumbnail regeneration? =
-Any failed images are listed in the error log below the progress bar. Each error shows the filename and the error message. You can dismiss individual errors or all at once. Common causes are unreadable files, unsupported file types, or insufficient server memory for very large images. Check your server's PHP `memory_limit` setting if you see repeated failures.
+Check the error log below the progress bar, which shows the filename and error message for each failed image. Common causes are unreadable files, unsupported file types, or insufficient memory for very large images. If failures repeat, check your server's PHP `memory_limit` setting.
 
 = How do I find and delete empty folders in my WordPress uploads directory? =
-Go to **Media > Media Tools > Rubbish Files**. The page includes an **Empty Directories** section that lists all empty folders found in your uploads directory. You can delete them one by one or click **Delete All Empty Directories** to remove them all at once.
+Go to **Media > Media Tools > Rubbish Files** and find the **Empty Directories** section. Delete folders one by one, or click **Delete All Empty Directories**.
 
 = Does the plugin slow down my WordPress site? =
 No. The plugin only loads its code in the WordPress admin on the Media Library Tools pages. No scripts, styles, or database queries are added to your frontend (except for optional frontend tracking and alt text injection, both of which are opt-in and lightweight). Admin scans run in batches to avoid server timeouts.
 
 = Is the plugin compatible with Elementor? =
-Yes. File renames, duplicate merges, and usage tracking all correctly handle Elementor page builder data. When you rename or merge a file, the plugin updates Elementor's serialized widget data in the database so page builder layouts continue to work.
+Yes. Renames, duplicate merges, and usage tracking all handle Elementor data, so your page builder layouts continue to work.
 
 = Is the plugin compatible with WooCommerce? =
-Yes. The Bulk Rename by Product SKU feature (Pro) is specifically designed for WooCommerce stores. The plugin also correctly handles product images in duplicate detection, usage tracking, and the CSV export/import workflow.
+Yes. Product images are handled in duplicate detection, usage tracking, and CSV export/import, and Pro can bulk rename images by product SKU.
 
 = Will the plugin work on WordPress multisite? =
-The plugin is designed for single-site installations. Multisite compatibility is not officially tested or supported at this time.
+The plugin is designed for single-site installations. Multisite is not officially tested or supported at this time.
 
 = Where can I get support? =
 Visit the [WordPress.org support forum](https://wordpress.org/support/plugin/media-library-tools/) for free support, or use the **Get Support** page inside the plugin admin for documentation, feature requests, and priority Pro support.
